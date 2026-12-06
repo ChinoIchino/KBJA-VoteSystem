@@ -29,5 +29,11 @@ https://www.w3schools.com/bash/bash_operators.php
 https://unix.stackexchange.com/questions/340440/bash-test-what-does-do
 https://stackoverflow.com/questions/14116748/need-to-assign-the-contents-of-a-text-file-to-a-variable-in-a-bash-script
 https://askubuntu.com/questions/746040/option-or-command-for-finding-whether-a-file-is-empty
+http://manpagesfr.free.fr/man/man3/mkfifo.3.html
+http://manpagesfr.free.fr/man/man2/write.2.html
+https://www.geeksforgeeks.org/cpp/named-pipe-fifo-example-c-program/
+https://stackoverflow.com/questions/6156541/threads-in-bash
+https://stackoverflow.com/questions/24342631/recvfrom-in-socket-programming-with-c
+
 
 Pour la verification de regex: https://regex101.com/

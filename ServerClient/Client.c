@@ -1,0 +1,138 @@
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <netdb.h>
+#include <stdio.h>
+#include <unistd.h>
+#include <stdlib.h>
+#include <signal.h>
+#include <string.h>
+
+#include "Packet.c"
+
+#define FATAL(m) {perror(m);exit(1);}
+#define LOCAL_SERVER_PORT 21121
+#define MAX_BUF 10000
+#define MAX_BUF_MESSAGE 128
+#define MAX_NOM 100
+
+#define FIFO_PATH "/tmp/KBJA_Client_FIFO.fifo"
+
+static volatile int isRunning = 1;
+
+void safeExit(int signal){
+    printf("\nDETECTED NON-SAFE EXIT\n");
+    isRunning = 0;
+}
+
+void connectToServer(){
+    // Init all variables
+    int fd, pipeFD, sd,rc, servLen;
+    struct sockaddr_in cliAddr, servAddr;
+    int isWaitingForResponse = 0;
+    char readBuffer[MAX_BUF];
+
+    // Creating the pipe for messages
+    mkfifo(FIFO_PATH, 0666);
+
+    
+    // Connecting to the socket
+    sd = socket(AF_INET,SOCK_DGRAM,0);
+    if(sd<0){
+        FATAL("L26 : socket error");
+    } 
+    // printf("Socket established !\n");
+    
+    servAddr.sin_family = AF_INET;
+    servAddr.sin_addr.s_addr = htonl(INADDR_ANY);
+    servAddr.sin_port = htons(LOCAL_SERVER_PORT);
+    
+    rc = bind(sd, (struct sockaddr*) &cliAddr, sizeof(cliAddr));
+    
+    if(rc<0) FATAL("L32 : bind error");
+    
+    char *tempHostname = malloc(sizeof(char) * 128);
+    gethostname(tempHostname, 128);
+    
+    Packet *packet = malloc(sizeof(Packet));
+    initPacket(packet, tempHostname, MAX_BUF_MESSAGE);
+    
+    free(tempHostname);
+    
+    char *formatedMessage = malloc(packet->hostnameSize + MAX_BUF_MESSAGE);
+    
+    // Openning the pipe here, because it will stop the program until another process open it also
+    pipeFD = open(FIFO_PATH, O_RDONLY);
+    if(pipeFD < 0){
+        printf("\nERROR connectToServer : trying to open pipe on read only returned %d\n", pipeFD);
+        return;
+    }
+    while(isRunning){
+        ssize_t readSize = read(pipeFD, packet->buffer, MAX_BUF_MESSAGE);
+        if(readSize > 0){
+            // printf("Client got from fifo : %s", packet->buffer);
+            formatedMessage = getFormatedPacket(packet);
+
+            rc = sendto(sd, formatedMessage, packet->hostnameSize + MAX_BUF_MESSAGE, 0, (struct sockaddr*) &servAddr, sizeof(servAddr));
+            isWaitingForResponse = 1;
+            formatedMessage[0] = '\0';
+            if(rc < 0){
+                printf("ERROR connectToServer : sendto function returned %d\n", rc);
+            }
+
+            // Get stuck inside this loop, until the server respond to it.
+            while(isWaitingForResponse && isRunning){
+                recvfrom(sd, &readBuffer, MAX_BUF, 0, (struct sockaddr *) &servAddr, &servLen);
+                if(readBuffer[0] != '\0'){
+                    // printf("%s\n", readBuffer);
+                    isWaitingForResponse = 0;
+                    readBuffer[0] = '\0';
+                }
+            }
+        }
+    }
+
+    free(formatedMessage);
+    free(packet);
+}
+
+void sendMessage(char* message){
+    int fd = open(FIFO_PATH, O_WRONLY);
+    if(fd < 0){
+        printf("ERROR sendMessage : open function returned with the value %d", fd);
+    }
+
+    write(fd, message, MAX_BUF_MESSAGE);
+}
+
+int main(int argc, char* argv[]){
+    signal(SIGINT, safeExit);
+    signal(SIGTERM, safeExit);
+    
+    // printf("argc=%d // argv=%s", argc, argv[2]);
+    if(argc < 2){
+        return 1;
+    }
+    
+    char choice = *argv[1];
+    switch(choice){
+        case '1':{
+            connectToServer();
+            break;
+        }
+        case '2':{
+            if(argc == 3){
+                sendMessage(argv[2]);
+            }
+            break;
+        }
+        default:{
+            printf("\nERROR Client.c : %s isn't a known flag\n", argv[1]);
+            break;
+        }
+    }
+    return 0;
+}

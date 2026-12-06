@@ -1,5 +1,10 @@
 #!/bin/bash
 
+
+#======================================================================
+#                    Honi soit qui mal y pense
+#======================================================================
+
 source newvote.sh
 source repvote.sh
 source editvote.sh
@@ -12,6 +17,7 @@ printHelpMain(){
 }
 safeExit(){
     echo -e "\nDETECTED NON-SAFE EXIT\nWrapping up the program, please use the exit command next time.\n"
+    ./ServerClient/Client 2 "StopConnection"
     #TODO Add safe exit (saving important information, etc...)
 
     exit 0
@@ -20,7 +26,31 @@ safeExit(){
 # Adding a trap in case the user use, ctrl+C or another method to quit non safely
 trap safeExit INT TERM
 
+RED='\033[0;31m'
+INVERT='\033[0;30;47m'
+BLUE='\033[0;34m'
+RESET='\033[0m'
+
+echo -e "
+${INVERT}|${RESET}  ${BLUE}@@@@@       &@@@@# .@@@@@@@@@@@@#     ${RED} @@@@@          @@@@#          ${INVERT}|${RESET}
+${INVERT}|${RESET}  ${BLUE}@###@     @@###@@  &@#############@&  ${RED}.@###@         @%###@&         ${INVERT}|${RESET}
+${INVERT}|${RESET}  ${BLUE}@###@  ,@&###@&    &@##%@     %@###@* ${RED}.@###@        @%##@##@%        ${INVERT}|${RESET}    You Succesfully
+${INVERT}|${RESET}  ${BLUE}@###@%@%##&@/      &@##%@     *@###@, ${RED}.@###@       @&##@@&##@%       ${INVERT}|${RESET}        Entered
+${INVERT}|${RESET}  ${BLUE}@###@###@@         &@############@@,  ${RED}.@###@      @&##@% @&##@%      ${INVERT}|${RESET}          KBJA
+${INVERT}|${RESET}  ${BLUE}@####&&###@%       &@##%@@@@@@@####@/ ${RED}.@###@     @&##@@@@@@%##@%     ${INVERT}|${RESET}      Environment
+${INVERT}|${RESET}  ${BLUE}@###@ (@%##%@/     &@##%@      %@###@ ${RED}.@###@    @&#############@#    ${INVERT}|${RESET}    
+${INVERT}|${RESET}  ${BLUE}@###@   %@###&@.   &@##%@      @@###@ ${RED}.@###@   @&##@@      *@###@#   ${INVERT}|${RESET}    MIT Licence Are
+${INVERT}|${RESET}  ${BLUE}@###@     &@###@@  &@###%%%%%#####%@, ${RED}.@###@  @&##@@        *@###@(  ${INVERT}|${RESET}    Applied To This
+${INVERT}|${RESET}  ${BLUE}@@@@@       @@@@@@ #@@@@@@@@@@@@@(    ${RED}.@###@ &@@@@@          *@@@@@  ${INVERT}|${RESET}        Program
+${INVERT}|${RESET}                                  ${RED},@@@@@###&@                          ${INVERT}|${RESET}
+${INVERT}|${RESET}                                  ${RED},@%###%@@*                           ${INVERT}|${RESET}
+"
 echo "------ Entering KBJA Environment ------"
+# Connect the user to the server
+./ServerClient/Client 1 &
+
+# Send the first packet to the server
+./ServerClient/Client 2 "StartConnection"
 
 while true; do
     read -p "KBJA> " input
@@ -28,6 +58,7 @@ while true; do
     command=$(echo "$input" | awk '{print $1}')
     
     if [ "$command" = "exit" ]; then
+        ./ServerClient/Client 2 "StopConnection"
         echo -e "------ Exited Successfully KBJA Environment ------\n"
         break;
     elif [ "$command" = "help" ]; then

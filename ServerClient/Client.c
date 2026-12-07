@@ -46,14 +46,15 @@ void connectToServer(){
     } 
     // printf("Socket established !\n");
     
+    // Init values for the server
     servAddr.sin_family = AF_INET;
     servAddr.sin_addr.s_addr = htonl(INADDR_ANY);
     servAddr.sin_port = htons(LOCAL_SERVER_PORT);
     
     rc = bind(sd, (struct sockaddr*) &cliAddr, sizeof(cliAddr));
-    
     if(rc<0) FATAL("L32 : bind error");
     
+    // Prepare the Packet struct
     char *tempHostname = malloc(sizeof(char) * 128);
     gethostname(tempHostname, 128);
     
@@ -99,13 +100,25 @@ void connectToServer(){
     free(packet);
 }
 
-void sendMessage(char* message){
+void sendMessage(char* type, char* message){
     int fd = open(FIFO_PATH, O_WRONLY);
     if(fd < 0){
-        printf("ERROR sendMessage : open function returned with the value %d", fd);
+        printf("ERROR sendMessage : open function returned with the value %d\n", fd);
+        return;
     }
 
-    write(fd, message, MAX_BUF_MESSAGE);
+    // type should have a size of 1, but just in case I use strlen
+    char* concatenatedMessage = malloc(strlen(type) + strlen(message) + 1);
+    concatenatedMessage[0] = '\0';
+
+    // Append all the informations into concatenatedMessage
+    strcpy(concatenatedMessage, type);
+    strcat(concatenatedMessage, "$");
+    strcat(concatenatedMessage, message);
+
+    // Sent it to the server
+    write(fd, concatenatedMessage, MAX_BUF_MESSAGE);
+    free(concatenatedMessage);
 }
 
 int main(int argc, char* argv[]){
@@ -124,8 +137,11 @@ int main(int argc, char* argv[]){
             break;
         }
         case '2':{
-            if(argc == 3){
-                sendMessage(argv[2]);
+            if(argc == 4){
+                sendMessage(argv[2], argv[3]);
+            }else{
+                printf("ERROR Client.c : sendMessage was ignored, expected 3 arguments got %d", argc - 1);
+                return;
             }
             break;
         }

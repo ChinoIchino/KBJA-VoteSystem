@@ -10,14 +10,14 @@ source repvote.sh
 source editvote.sh
 
 printHelpMain(){
-    echo "Available commands:"
-    echo "- newvote : enter the vote creation environment"
-    echo "- repvote <id of vote>: answer a vote, if the vote have already been answered, modify the registered answers"
-    echo -e "- editvote <id of vote>: edit a previously created vote, only the author is authorized to do so\n"
+    echo -e "Available commands:
+        - ${RED}newvote${RESET} : enter the vote creation environment
+        - ${RED}repvote${RESET} ${YELLOW}<id of vote>${RESET} : answer a vote, if the vote have already been answered, modify the registered answers
+        - ${RED}editvote${RESET} ${YELLOW}<id of vote>${RESET} : edit a previously created vote, only the author is authorized to do so\n"
 }
 safeExit(){
     echo -e "\nDETECTED NON-SAFE EXIT\nWrapping up the program, please use the exit command next time.\n"
-    ./ServerClient/Client 2 "StopConnection"
+    ./ServerClient/Client 2 "s" "StopConnection"
     #TODO Add safe exit (saving important information, etc...)
 
     exit 0
@@ -29,6 +29,7 @@ trap safeExit INT TERM
 RED='\033[0;31m'
 INVERT='\033[0;30;47m'
 BLUE='\033[0;34m'
+YELLOW='\033[0;33m'
 RESET='\033[0m'
 
 echo -e "
@@ -50,7 +51,7 @@ echo "------ Entering KBJA Environment ------"
 ./ServerClient/Client 1 &
 
 # Send the first packet to the server
-./ServerClient/Client 2 "StartConnection"
+./ServerClient/Client 2 "s" "StartConnection"
 
 while true; do
     read -p "KBJA> " input
@@ -58,7 +59,7 @@ while true; do
     command=$(echo "$input" | awk '{print $1}')
     
     if [ "$command" = "exit" ]; then
-        ./ServerClient/Client 2 "StopConnection"
+        ./ServerClient/Client 2 "s" "StopConnection"
         echo -e "------ Exited Successfully KBJA Environment ------\n"
         break;
     elif [ "$command" = "help" ]; then

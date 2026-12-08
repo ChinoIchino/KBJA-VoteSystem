@@ -16,10 +16,9 @@
 #define FATAL(m) {perror(m);exit(1);}
 #define LOCAL_SERVER_PORT 21121
 #define MAX_BUF 10000
-#define MAX_BUF_MESSAGE 128
-#define MAX_NOM 100
+#define MAX_BUF_MESSAGE 8192
 
-#define FIFO_PATH "/tmp/KBJA_Client_FIFO.fifo"
+#define FIFO_PATH "/tmp/.KBJA_Client_FIFO.fifo"
 
 static volatile int isRunning = 1;
 
@@ -100,7 +99,7 @@ void connectToServer(){
     free(packet);
 }
 
-void sendMessage(char* type, char* message){
+void sendMessage(int argc, char* argv[]){
     int fd = open(FIFO_PATH, O_WRONLY);
     if(fd < 0){
         printf("ERROR sendMessage : open function returned with the value %d\n", fd);
@@ -108,13 +107,27 @@ void sendMessage(char* type, char* message){
     }
 
     // type should have a size of 1, but just in case I use strlen
-    char* concatenatedMessage = malloc(strlen(type) + strlen(message) + 1);
+    size_t totalToMalloc = 0;
+    for(int i = 2; i < argc; i++){
+        totalToMalloc += strlen(argv[i]);
+    }
+
+    printf("Got the totalToMalloc : %ld\n", totalToMalloc);
+
+    char* concatenatedMessage = malloc(totalToMalloc + (argc - 1));
     concatenatedMessage[0] = '\0';
 
     // Append all the informations into concatenatedMessage
-    strcpy(concatenatedMessage, type);
-    strcat(concatenatedMessage, "$");
-    strcat(concatenatedMessage, message);
+    // strcpy(concatenatedMessage, argv[2]);
+    for(int i = 2; i < argc; i++){
+        strcat(concatenatedMessage, argv[i]);
+        if(i != argc - 1){
+            strcat(concatenatedMessage, "$");
+        }
+        // strcat(concatenatedMessage, "$");
+
+    }
+    // strcat(concatenatedMessage, content);
 
     // Sent it to the server
     write(fd, concatenatedMessage, MAX_BUF_MESSAGE);
@@ -122,6 +135,10 @@ void sendMessage(char* type, char* message){
 }
 
 int main(int argc, char* argv[]){
+    // if(argc >= 5){
+    //     printf("Got .txt:\n%s\n", argv[4]);
+    // }
+
     signal(SIGINT, safeExit);
     signal(SIGTERM, safeExit);
     
@@ -137,11 +154,26 @@ int main(int argc, char* argv[]){
             break;
         }
         case '2':{
-            if(argc == 4){
-                sendMessage(argv[2], argv[3]);
+            if(argc == 6){
+                sendMessage(argc, argv);
             }else{
-                printf("ERROR Client.c : sendMessage was ignored, expected 3 arguments got %d", argc - 1);
-                return;
+                printf(
+                    "ERROR Client.c : sendMessage was ignored, expected 5 arguments got %d\n     Need to use format : ./%s 2 id_vote type command content\n"
+                    , argc - 1, argv[0]
+                );
+                return 0;
+            }
+            break;
+        }
+        case '3':{
+            if(argc == 4){
+                sendMessage(argc, argv);
+            }else{
+                printf(
+                    "ERROR Client.c : sendMessage was ignored, expected 4 arguments got %d\n     Need to use format : %s 3 type command\n"
+                    , argc - 1, argv[0]
+                );
+                return 0;
             }
             break;
         }

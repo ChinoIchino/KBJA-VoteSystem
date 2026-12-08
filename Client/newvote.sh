@@ -1,26 +1,36 @@
 #!/bin/bash
 
 readonly ID_VOTE=($(date +%s))
-readonly VOTE_FOLDER_PATH=("/home/chino/Desktop/Project/L3SystemesEtReseaux/proj/FakeSharedEnv/Vote-$ID_VOTE")
+# readonly VOTE_FOLDER_PATH=("/home/chino/Desktop/Project/L3SystemesEtReseaux/proj/FakeSharedEnv/Vote-$ID_VOTE")
 
-readonly LOG_FILE=("$VOTE_FOLDER_PATH/Info.log")
-readonly QUESTIONS_FILE=("$VOTE_FOLDER_PATH/Questions.txt")
-readonly ANSWERS_FILE=("$VOTE_FOLDER_PATH/Answers.txt") # DEPRECATED Not used, might send it into another script
+readonly LOG_FILE=("/tmp/.KBJA_Info.log")
+readonly QUESTIONS_FILE=("/tmp/.KBJA_Questions.txt")
+# readonly ANSWERS_FILE=("/tmp/.KBJA_Answers.txt") # DEPRECATED Not used, might send it into another script
 
 # Old way of doing
 # readonly LOG_FILE=("$VOTE_FOLDER_PATH/CreatedVote-$(date +%d-%m-%Y_%Hh%M).log")
 
+RED='\033[0;31m'
+YELLOW='\033[0;33m'
+BLUE='\033[0;34m'
+RESET='\033[0m'
+
 printHelpNewVote(){
-    echo "Possible commands:
-    - 'nq \"Are apples red ?\" -m' : Create a new question, the title need to be between quotes. The flag -m represent a question with multiple answers
-    - 'na \"Depend on the variety !\" : Add an answer to the last opened question. The possible answer need to be between quotes
-    - 'debugPrint' : Show every informations of the vote saved
-    - 'exit' : exit the currently made vote"
+    echo -e "Possible commands:
+    - '${RED}nq${RESET} ${YELLOW}\"Are apples red ?\"${RESET} ${BLUE}-m${RESET}' : Create a new question, the title need to be between quotes. The flag -m represent a question with multiple answers
+    - '${RED}na${RESET} ${YELLOW}\"Depend on the variety !\"${RESET}' : Add an answer to the last opened question. The possible answer need to be between quotes
+    - '${RED}debugPrint${RESET}' : Show every informations of the vote saved
+    - '${RED}exit${RESET}' : exit the currently made vote"
 }
 
 newVoteEnv(){
-    # TODO add the id of the vote based on the ammount of other votes created somehow
-    mkdir $VOTE_FOLDER_PATH
+    # If temporary files exist, delete them before appending informations
+    if [ -e "$LOG_FILE" ]; then
+        rm $LOG_FILE
+    fi
+    if [ -e "$QUESTIONS_FILE" ]; then
+        rm $QUESTIONS_FILE
+    fi
     
     questionId=-1
 
@@ -56,7 +66,16 @@ newVoteEnv(){
         if [ "$command" = "exit" ]; then
             echo "Quit_Environment[$HOSTNAME;$(date)]" >> $LOG_FILE
             
+            # Send to the server the new vote
+            ./ServerClient/Client 2 "$ID_VOTE" "w" "nw" "$(< "$QUESTIONS_FILE")"
+            # Send to the server the log of the vote
+            ./ServerClient/Client 2 "$ID_VOTE" "w" "log" "$(< "$LOG_FILE")" TODO uncomment
+
             echo "The id of the vote is: $ID_VOTE"
+
+            rm "$QUESTIONS_FILE"
+            rm "$LOG_FILE"
+
             echo -e "------ Exited successfully from KBJA-new environment ------\n"
             break;
         elif [ "$command" = "help" ]; then

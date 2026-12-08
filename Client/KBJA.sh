@@ -17,7 +17,7 @@ printHelpMain(){
 }
 safeExit(){
     echo -e "\nDETECTED NON-SAFE EXIT\nWrapping up the program, please use the exit command next time.\n"
-    ./ServerClient/Client 2 "s" "StopConnection"
+    # ./ServerClient/Client 3 "s" "StopConnection"
     #TODO Add safe exit (saving important information, etc...)
 
     exit 0
@@ -51,7 +51,7 @@ echo "------ Entering KBJA Environment ------"
 ./ServerClient/Client 1 &
 
 # Send the first packet to the server
-./ServerClient/Client 2 "s" "StartConnection"
+# ./ServerClient/Client 3 "s" "StartConnection"
 
 while true; do
     read -p "KBJA> " input
@@ -59,7 +59,7 @@ while true; do
     command=$(echo "$input" | awk '{print $1}')
     
     if [ "$command" = "exit" ]; then
-        ./ServerClient/Client 2 "s" "StopConnection"
+        # ./ServerClient/Client 3 "s" "StopConnection"
         echo -e "------ Exited Successfully KBJA Environment ------\n"
         break;
     elif [ "$command" = "help" ]; then

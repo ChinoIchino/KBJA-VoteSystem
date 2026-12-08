@@ -34,6 +34,15 @@ http://manpagesfr.free.fr/man/man2/write.2.html
 https://www.geeksforgeeks.org/cpp/named-pipe-fifo-example-c-program/
 https://stackoverflow.com/questions/6156541/threads-in-bash
 https://stackoverflow.com/questions/24342631/recvfrom-in-socket-programming-with-c
+https://www.geeksforgeeks.org/c/thread-functions-in-c-c/
+https://medium.com/@sherniiazov.da/mutexes-in-c-ac2b0f1a6d34
+https://stackoverflow.com/questions/10844629/string-find-in-c
+https://cplusplus.com/faq/sequences/strings/strtok/
+https://stackoverflow.com/questions/21097253/how-does-the-strtok-function-in-c-work
+https://koor.fr/C/cstdlib/realloc.wp
+https://stackoverflow.com/questions/5947742/how-to-change-the-output-color-of-echo-in-linux
+https://stackoverflow.com/questions/45698101/writing-case-statements
+https://stackoverflow.com/questions/46631592/running-bash-command-via-c-program
 
 
 Pour la verification de regex: https://regex101.com/

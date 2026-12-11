@@ -3,7 +3,7 @@
 # TODO Create a function for modifying previous answers
 
 # Needed to call it something else than SHARED_FOLDER, because the var name is already used inside editvote.sh
-readonly SHARED_FOLDER_REP=("/home/chino/Desktop/Project/L3SystemesEtReseaux/proj/FakeSharedEnv/")
+readonly SHARED_FOLDER_REP=("/home/arctan/Documents/Dev/Workspace/L3_Info/KBJA_Vote/KBJA/FakeSharedEnv/")
 
 # If the user quit abruptly inside the answer environment, it send him back to the main one
 repSafeExit(){

@@ -1,7 +1,7 @@
 #!/bin/bash
 
 readonly ID_VOTE=($(date +%s))
-readonly VOTE_FOLDER_PATH=("/home/chino/Desktop/Project/L3SystemesEtReseaux/proj/FakeSharedEnv/Vote-$ID_VOTE")
+readonly VOTE_FOLDER_PATH=("/home/arctan/Documents/Dev/Workspace/L3_Info/KBJA_Vote/KBJA/FakeSharedEnv/Vote-$ID_VOTE")
 
 readonly LOG_FILE=("$VOTE_FOLDER_PATH/Info.log")
 readonly QUESTIONS_FILE=("$VOTE_FOLDER_PATH/Questions.txt")

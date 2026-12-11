@@ -3,13 +3,14 @@
 #TODO add all the logs mod
 #TODO Verify if someone answered already the question. If yes, stop the modifications with a error message
 
-readonly SHARED_FOLDER=("/home/chino/Desktop/Project/L3SystemesEtReseaux/proj/FakeSharedEnv/")
+readonly SHARED_FOLDER=("/home/arctan/Documents/Dev/Workspace/L3_Info/KBJA_Vote/KBJA/FakeSharedEnv/")
 
 printHelpEditVote(){
     echo "Possible commands:"
     echo "- modq [id of question] \"Are apples green ?\" : Modify the question with the id given, the new question need to be between quotes"
     echo "- moda [id of question] [id of answer] \"Depend on the maturity\" : Modify the answer to a question, the order of the answers are from top to bottom, the new answer need to be between quotes"
     echo "- modexp [New deadline in days] : Change the expiration date to which other users can answer to this vote. It add the given ammount of days to today's date (WIP)"
+    echo "- closevote : Change the expiration date to now so the vote is close imediately"
     echo "- rmq [id of question] : Remove the question with the given id"
     echo "- rma [id of question] [id of answer] : Delete the answer to a question, the order of the answers are from top to bottom"
     echo -e "- ls : Display all informations about the questions and answers inside the current vote\n"
@@ -458,6 +459,28 @@ editVoteEnv(){
                     echo "$(date) Removed a answer with the command : rma $idOfQuestion $idOfAnswer" >> $logFile
                 fi
             fi
+        elif [ "$command" == "closevote" ]; then
+
+            ammDays=$(echo "$input" | awk -F ' ' '{print $2}')
+
+            mapfile -t logFileSegmented < "$logFile"
+            sizeOfFileArray="${#logFileSegmented[@]}"
+            cursor=0
+
+            while (( $cursor < $sizeOfFileArray )); do
+                currLine=$(echo "${logFileSegmented[$cursor]}")
+                if echo "$currLine" | grep -Eq 'Expiration date:.*'; then
+                    echo "Found the line : '$currLine'"
+                    break
+                fi
+                cursor=$((cursor + 1))
+            done
+
+            newExpirationDate=$(date +%d-%m-%Y)
+            logFileSegmented[$cursor]=$(echo "Expiration date: $newExpirationDate")
+            printf "%s\n" "${logFileSegmented[@]}">$logFile
+
+            echo "$(date) Vote closed manually (closevote)" >> $logFile
         else
             echo -e "ERROR : Command not found. Having trouble finding a command ? Try the 'help' command.\n"
         fi

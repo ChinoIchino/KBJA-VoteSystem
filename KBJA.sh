@@ -14,6 +14,8 @@ printHelpMain(){
     echo "- newvote : enter the vote creation environment"
     echo "- repvote <id of vote>: answer a vote, if the vote have already been answered, modify the registered answers"
     echo "- rmvote <id of vote>: delete the whole vote file for the selected id"
+    echo "- catvote <id of vote>: print all question(s) and answer(s) of a vote"
+    echo "- closevote <id of vote>: Change the expiration date to now so the vote is close imediately"
     echo -e "- editvote <id of vote>: edit a previously created vote, only the author is authorized to do so\n"
 }
 safeExit(){
@@ -31,6 +33,71 @@ RED='\033[0;31m'
 INVERT='\033[0;30;47m'
 BLUE='\033[0;34m'
 RESET='\033[0m'
+
+VOTE_FOLDER=("/home/arctan/Documents/Dev/Workspace/L3_Info/KBJA_Vote/KBJA/FakeSharedEnv/")
+
+catvote(){
+    logFile="$VOTE_FOLDER/Vote-$possibleId/Info.log"
+    if [ ! -e "$logFile" ]; then
+        echo -e "ERROR: Vote unavailable. The vote id[$idOfVote] doesn't contain any author identity.\n"
+    else
+        mapfile -t logFileSegmented < "$logFile"
+        sizeOfFileArray="${#logFileSegmented[@]}"
+        questionNumber=0
+        cursor=0
+        type="0"
+        while (( $cursor < $sizeOfFileArray )); do
+            currLine=$(echo "${logFileSegmented[$cursor]}")
+            if echo "$currLine" | grep -Eq '.*nq\[.*'; then
+                type="0"
+                question=$(echo "$currLine" | sed -n 's/.*Question:\(.*\) \/ Have multiple choice:.*/\1/p')
+                #.*Question ignore tout ce qu'il y a avant 
+                #\(.*\) recup le contenu demandé
+                #\/ Have multiple choice: marque la fin du cpntenu à recup
+                #\1 pour print uniquement le contenu recup
+                questionNumber=$((questionNumber + 1))
+                echo ""
+                echo "Question $questionNumber :"
+                echo "$question"
+            elif echo "$currLine" | grep -Eq '.*na\[.*'; then
+                if [ "$type" == "0" ]; then
+                    echo "Answers :"
+                fi
+                type="1"
+                answer=$(echo "$currLine" | sed -n 's/.*Answer:\(.*\)]/\1/p')
+                echo "$answer"
+            fi
+            cursor=$((cursor + 1))
+        done
+        echo ""
+    fi
+}
+
+closevote(){
+    logFile="$VOTE_FOLDER/Vote-$possibleId/Info.log"
+    if [ ! -e "$logFile" ]; then
+        echo -e "ERROR: Vote unavailable. The vote id[$idOfVote] doesn't contain any author identity.\n"
+    else
+        mapfile -t logFileSegmented < "$logFile"
+        sizeOfFileArray="${#logFileSegmented[@]}"
+        cursor=0
+
+        while (( $cursor < $sizeOfFileArray )); do
+            currLine=$(echo "${logFileSegmented[$cursor]}")
+            if echo "$currLine" | grep -Eq 'Expiration date:.*'; then
+                echo "Found the line : '$currLine'"
+                break
+            fi
+            cursor=$((cursor + 1))
+        done
+
+        newExpirationDate=$(date '+%d-%m-%Y %H:%M:%S')
+        logFileSegmented[$cursor]=$(echo "Expiration date: $newExpirationDate")
+        printf "%s\n" "${logFileSegmented[@]}">$logFile
+
+        echo "$(date) Vote closed manually (closevote)" >> $logFile
+    fi
+}
 
 echo -e "
 ${INVERT}|${RESET}  ${BLUE}@@@@@       &@@@@# .@@@@@@@@@@@@#     ${RED} @@@@@          @@@@#          ${INVERT}|${RESET}
@@ -86,13 +153,29 @@ while true; do
         "rmvote")
             possibleId=$(echo "$input" | awk -F ' ' '{print $2}')
 
-            VOTE_FOLDER=("/home/arctan/Documents/Dev/Workspace/L3_Info/KBJA_Vote/KBJA/FakeSharedEnv/")
+            
             folderToDelete=("$VOTE_FOLDER/Vote-$possibleId")
             if [ ! -e "$folderToDelete" ]; then
                 echo -e "ERROR: Vote unavailable. Id[$possibleId] wasn't found\n"
             fi
             rm -r "$folderToDelete"
             echo "Vote file delete"
+            ;;
+        "catvote")
+            possibleId=$(echo "$input" | awk -F ' ' '{print $2}')
+            folderForResearch=("$VOTE_FOLDER/Vote-$possibleId")
+            if [ ! -e "$folderForResearch" ]; then
+                echo -e "ERROR: Vote unavailable. Id[$possibleId] wasn't found\n"
+            fi
+            catvote
+            ;;
+        "closevote")
+            possibleId=$(echo "$input" | awk -F ' ' '{print $2}')
+            folderForResearch=("$VOTE_FOLDER/Vote-$possibleId")
+            if [ ! -e "$folderForResearch" ]; then
+                echo -e "ERROR: Vote unavailable. Id[$possibleId] wasn't found\n"
+            fi
+            closevote
             ;;
         *) 
             echo -e "ERROR : Command not found. Having trouble finding a command ? Try the 'help' command.\n"

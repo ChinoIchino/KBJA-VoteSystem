@@ -27,13 +27,13 @@ newVoteEnv(){
     echo -e "\n------ Entering KBJA-new environment ------";
         
     # Add the date into the log file
-    echo "Creation date: $(date)" >> $LOG_FILE
+    echo "Creation date: $(date '+%d-%m-%Y %H:%M:%S')" >> $LOG_FILE
 
     read -p "KBJA-new> Enter in days when the vote expire: " input
     echo ""
 
     if echo "$input" | grep -Eq '[0-9]+'; then
-        ExpirationDate=$(date +%d-%m-%Y -d "$(date) + $input day")
+        ExpirationDate=$(date -d "+${input} days" '+%d-%m-%Y %H:%M:%S')
         echo "Expiration date: $ExpirationDate" >> $LOG_FILE
     else
         echo "Expiration date: NONE" >> $LOG_FILE

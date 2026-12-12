@@ -232,7 +232,7 @@ repVoteEnvMod(){
         cursor=$((cursor + 1))
     done
 
-    if [[ $(date +%d-%m-%Y) > $expDate ]]; then
+    if [[ $(date '+%d-%m-%Y %H:%M:%S') > $expDate ]]; then
         echo -e "ERROR: Vote has expired. It was available until $expDate midnight.\n"
         return
     fi

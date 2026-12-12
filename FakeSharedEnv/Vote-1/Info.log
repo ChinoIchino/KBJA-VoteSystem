@@ -1,0 +1,10 @@
+Creation date: ven. 11 déc. 2026 17:06:07 CET
+Expiration date: sam. 12 déc. 2026 17:06:07 CET
+Author[debian;juju]
+ven. 11 déc. 2026 17:06:32 CET debian : Used the command nq[id:0 / Question:oui ou non ? / Have multiple choice:0]
+ven. 11 déc. 2026 17:06:36 CET debian : Used the command na[id of question:0 / Answer:oui]
+ven. 11 déc. 2026 17:06:39 CET debian : Used the command na[id of question:0 / Answer:non]
+ven. 11 déc. 2026 17:06:51 CET debian : Used the command nq[id:1 / Question:yes or no ? / Have multiple choice:0]
+ven. 11 déc. 2026 17:06:56 CET debian : Used the command na[id of question:1 / Answer:yes]
+ven. 11 déc. 2026 17:07:00 CET debian : Used the command na[id of question:1 / Answer:no]
+Quit_Environment[debian;ven. 11 déc. 2026 17:07:02 CET]

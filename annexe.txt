@@ -34,6 +34,6 @@ http://manpagesfr.free.fr/man/man2/write.2.html
 https://www.geeksforgeeks.org/cpp/named-pipe-fifo-example-c-program/
 https://stackoverflow.com/questions/6156541/threads-in-bash
 https://stackoverflow.com/questions/24342631/recvfrom-in-socket-programming-with-c
-
+https://www.ionos.fr/digitalguide/serveur/configuration/commande-sed-de-linux/
 
 Pour la verification de regex: https://regex101.com/

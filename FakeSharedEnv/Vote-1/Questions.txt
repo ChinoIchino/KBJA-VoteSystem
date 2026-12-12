@@ -1,0 +1,6 @@
+nq[0;oui ou non?;0]
+na[0;oui]
+na[0;non]
+nq[1;yes or no ?;0]
+na[1;yes]
+na[1;non]

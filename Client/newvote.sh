@@ -57,8 +57,6 @@ newVoteEnv(){
     echo "Author[$HOSTNAME;$input]" >> $LOG_FILE
     # Skip the line for more digest environment
 
-    
-
     while true; do
         read -p "KBJA-new> " input
         command=$(echo "$input" | awk '{print $1}')
@@ -67,9 +65,9 @@ newVoteEnv(){
             echo "Quit_Environment[$HOSTNAME;$(date)]" >> $LOG_FILE
             
             # Send to the server the new vote
-            ./ServerClient/Client 2 "$ID_VOTE" "w" "nw" "$(< "$QUESTIONS_FILE")"
+            ./ServerClient/Client "4" "$ID_VOTE" "w" "nw" "$(< "$QUESTIONS_FILE")"
             # Send to the server the log of the vote
-            ./ServerClient/Client 2 "$ID_VOTE" "w" "log" "$(< "$LOG_FILE")" TODO uncomment
+            # ./ServerClient/Client 2 "$ID_VOTE" "w" "log" "$(< "$LOG_FILE")" TODO uncomment
 
             echo "The id of the vote is: $ID_VOTE"
 

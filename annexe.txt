@@ -43,6 +43,8 @@ https://koor.fr/C/cstdlib/realloc.wp
 https://stackoverflow.com/questions/5947742/how-to-change-the-output-color-of-echo-in-linux
 https://stackoverflow.com/questions/45698101/writing-case-statements
 https://stackoverflow.com/questions/46631592/running-bash-command-via-c-program
+https://serverfault.com/questions/205498/how-to-get-pid-of-just-started-process
+https://www.w3schools.com/bash/bash_kill.php
 
 
 Pour la verification de regex: https://regex101.com/

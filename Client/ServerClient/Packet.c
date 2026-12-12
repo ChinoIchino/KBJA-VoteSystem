@@ -38,7 +38,7 @@ void initPacket(Packet* packet, char hostname[], const size_t MESSAGE_MAX_SIZE){
  * Concatenate the host name and the user input into a single string
  * that can safely be sent to the server for verification
  * 
- * Format : HOSTNAME$ID_VOTE$TYPE$COMMAND$CONTENT$LOG
+ * Format : HOSTNAME$ID_VOTE$TYPE$COMMAND$CONTENT
  * 
  * @note VOTE_ID help to find were CONTENT and LOG will be added into
  * 
@@ -48,7 +48,6 @@ void initPacket(Packet* packet, char hostname[], const size_t MESSAGE_MAX_SIZE){
  * 
  * CONTENT is the content that will be added to the database
  * 
- * LOG is the log content
  * @param packet : The packet were the informations will be retrieved from
  * @return The format expected by the server, to handle user informations
  */

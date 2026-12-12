@@ -17,6 +17,7 @@ printHelpMain(){
 }
 safeExit(){
     echo -e "\nDETECTED NON-SAFE EXIT\nWrapping up the program, please use the exit command next time.\n"
+    kill -9 "$clientPid"
     # ./ServerClient/Client 3 "s" "StopConnection"
     #TODO Add safe exit (saving important information, etc...)
 
@@ -25,6 +26,14 @@ safeExit(){
 
 # Adding a trap in case the user use, ctrl+C or another method to quit non safely
 trap safeExit INT TERM
+
+# Connect the user to the server, and start the writter and listener
+./ServerClient/Client "1" &
+clientPid="$!"
+# echo "Got client pid : $clientPid"
+
+# Send the first packet to the server
+# ./ServerClient/Client 5 "s" "StartConnection"
 
 RED='\033[0;31m'
 INVERT='\033[0;30;47m'
@@ -47,11 +56,6 @@ ${INVERT}|${RESET}                                  ${RED},@@@@@###&@           
 ${INVERT}|${RESET}                                  ${RED},@%###%@@*                           ${INVERT}|${RESET}
 "
 echo "------ Entering KBJA Environment ------"
-# Connect the user to the server
-./ServerClient/Client 1 &
-
-# Send the first packet to the server
-# ./ServerClient/Client 3 "s" "StartConnection"
 
 while true; do
     read -p "KBJA> " input
@@ -61,8 +65,10 @@ while true; do
     if [ "$command" = "exit" ]; then
         # ./ServerClient/Client 3 "s" "StopConnection"
         echo -e "------ Exited Successfully KBJA Environment ------\n"
+        kill -9 "$clientPid"
         break;
     elif [ "$command" = "help" ]; then
+        # ./ServerClient/Client "4" "1796899956" "r" "rv" "te" # FOR TESTING PURPOSE
         printHelpMain
     elif [ "$command" = "newvote" ]; then
         newVoteEnv

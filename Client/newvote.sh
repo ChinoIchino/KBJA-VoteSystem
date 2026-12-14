@@ -17,10 +17,10 @@ RESET='\033[0m'
 
 printHelpNewVote(){
     echo -e "Possible commands:
-    - '${RED}nq${RESET} ${YELLOW}\"Are apples red ?\"${RESET} ${BLUE}-m${RESET}' : Create a new question, the title need to be between quotes. The flag -m represent a question with multiple answers
-    - '${RED}na${RESET} ${YELLOW}\"Depend on the variety !\"${RESET}' : Add an answer to the last opened question. The possible answer need to be between quotes
-    - '${RED}debugPrint${RESET}' : Show every informations of the vote saved
-    - '${RED}exit${RESET}' : exit the currently made vote"
+    - ${RED}nq${RESET} ${YELLOW}\"Are apples red ?\"${RESET} ${BLUE}-m${RESET} : Create a new question, the title need to be between quotes. The flag -m represent a question with multiple answers
+    - ${RED}na${RESET} ${YELLOW}\"Depend on the variety !\"${RESET} : Add an answer to the last opened question. The possible answer need to be between quotes
+    - ${RED}debugPrint${RESET} : Show every informations of the vote saved
+    - ${RED}exit${RESET} : exit the currently made vote"
 }
 
 newVoteEnv(){
@@ -64,10 +64,10 @@ newVoteEnv(){
         if [ "$command" = "exit" ]; then
             echo "Quit_Environment[$HOSTNAME;$(date)]" >> $LOG_FILE
             
-            # Send to the server the new vote
-            ./ServerClient/Client "4" "$ID_VOTE" "w" "nw" "$(< "$QUESTIONS_FILE")"
             # Send to the server the log of the vote
-            # ./ServerClient/Client 2 "$ID_VOTE" "w" "log" "$(< "$LOG_FILE")" TODO uncomment
+            ./ServerClient/Client "2" "$ID_VOTE" "w" "nl" "$(< $LOG_FILE)"
+            # Send to the server the new vote
+            ./ServerClient/Client "2" "$ID_VOTE" "w" "nq" "$(< $QUESTIONS_FILE)"
 
             echo "The id of the vote is: $ID_VOTE"
 

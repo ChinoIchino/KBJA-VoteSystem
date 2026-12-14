@@ -2,83 +2,102 @@
 
 readonly FIFO_PATH=("/tmp/.KBJA_Server_Reader.fifo")
 
-saveQuestionToVote(){
-    voteId="$1"
-    contentToSave="$2"
-    echo -e "saveQuestionToVote called !\nvoteId=$voteId // content=$contentToSave\n"
+saveQuestionsToVote(){
+    local voteId="$1"
+    local contentToSave="$2"
 
-    votePath=$(echo "VoteDatabase/Vote-$voteId")
+    local votePath=$(echo "VoteDatabase/Vote-$voteId")
     if [ ! -e $votePath ]; then
-        # echo "ERROR : Vote wasn't found with the id $voteId. Aborting modifications."
         mkdir "$votePath"
     fi
 
-    questionPath=$(echo "$votePath/Questions.txt")
+    local questionPath=$(echo "$votePath/Questions.txt")
+    if [ -e $questionPath ]; then
+        rm $questionPath
+    fi
+
     echo "$contentToSave">$questionPath
 }
-saveAnswerToVote(){
-    echo -e "saveAnswerToVote called !\n"
-    voteId="$1"
-    contentToSave="$2"
+saveAnswersToVote(){
+    # echo -e "saveAnswerToVote called !\n"
+    local voteId="$1"
+    local contentToSave="$2"
 
-    votePath=$(echo "VoteDatabase/Vote-$voteId")
+    local votePath=$(echo "VoteDatabase/Vote-$voteId")
     if [ ! -e $votePath ]; then
         echo "ERROR : Vote wasn't found with the id $voteId. Aborting modifications."
         return
     fi
 
-    answersPath=$(echo "$votePath/Answers.txt")
-    echo "$contentToSave">>$answersPath
+    local answersPath=$(echo "$votePath/Answers.txt")
+        if [ -e $answersPath ]; then
+        rm $answersPath
+    fi
+    echo "$contentToSave">$answersPath
 }
 saveLogToVote(){
-    voteId="$1"
-    contentToSave="$2"
+    local voteId="$1"
+    local contentToSave="$2"
 
-    votePath=$(echo "VoteDatabase/Vote-$voteId")
+    local votePath=$(echo "VoteDatabase/Vote-$voteId")
     if [ ! -e $votePath ]; then
         mkdir "$votePath"
     fi
 
-    logPath=$(echo "$votePath/Log.txt")
-    echo "$contentToSave">$questionPath
+    local logPath=$(echo "$votePath/Info.txt")
+    if [ -e $logPath ]; then
+        rm $logPath
+    fi
+    echo "$contentToSave">$logPath
 }
 
 readQuestionsFile(){
-    voteId="$1"
-    filePath=$(echo "VoteDatabase/Vote-$voteId/Questions.txt")
+    local voteId="$1"
+    local filePath=$(echo "VoteDatabase/Vote-$voteId/Questions.txt")
     if [ ! -e $filePath ]; then
         echo "ERROR DatabaseHandler : Questions file wasn't able to be read, on vote id $voteId."
         return
     fi
 
-    cat "$filePath" > $FIFO_PATH
-    echo "Function finished appending into pipe"
+    if [ -e $filePath ]; then
+        cat "$filePath" > "$FIFO_PATH"
+    else
+        echo "NULL" > "$FIFO_PATH"
+    fi
 }
 
 readAnswersFile(){
-    voteId="$1"
-    filePath=$(echo "VoteDatabase/Vote-$voteId/Answers.txt")
+    local voteId="$1"
+    local filePath=$(echo "VoteDatabase/Vote-$voteId/Answers.txt")
     if [ ! -e $filePath ]; then
         echo "ERROR DatabaseHandler : Answers file wasn't able to be read, on vote id $voteId."
         return
     fi
 
-    cat "$filePath" > $FIFO_PATH
+    if [ -e $filePath ]; then
+        cat "$filePath" > "$FIFO_PATH"
+    else
+        echo "NULL" > "$FIFO_PATH"
+    fi
 }
 
 readLogFile(){
-    voteId="$1"
-    filePath=$(echo "VoteDatabase/Vote-$voteId/Info.log")
+    local voteId="$1"
+    local filePath=$(echo "VoteDatabase/Vote-$voteId/Info.txt")
     if [ ! -e $filePath ]; then
         echo "ERROR DatabaseHandler : Log file wasn't able to be read, on vote id $voteId."
         return
     fi
 
-    cat "$filePath" > $FIFO_PATH
+    if [ -e $filePath ]; then
+        cat "$filePath" > "$FIFO_PATH"
+    else
+        echo "NULL" > "$FIFO_PATH"
+    fi
 }
 
 choice="$1"
-# echo "saveToDB called !"
+
 case "$choice" in
     "saveQuestions")
         saveQuestionsToVote "$2" "$3"

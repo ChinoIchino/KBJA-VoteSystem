@@ -1,7 +1,5 @@
 #!/bin/bash
 
-# TODO Create a function for modifying previous answers
-
 # Needed to call it something else than SHARED_FOLDER, because the var name is already used inside editvote.sh
 readonly SHARED_FOLDER_REP=("/home/chino/Desktop/Project/L3SystemesEtReseaux/proj/FakeSharedEnv/")
 
@@ -128,9 +126,6 @@ repVoteEnv(){
 
                 # If its a new valid answer it goes into the answers
                 if [[ $validAnswer == true ]]; then
-                    # TODO delete those prints in final release
-                    # I'm keeping this print just in case
-                    # echo -e "No duplicates were found, adding it into the choices\ncurrItem=$currInput"
                     newChoices+=("$currInput")
                 fi
             done
@@ -168,13 +163,6 @@ repVoteEnv(){
 
 
     echo "$(date) $HOSTNAME : Finished answering all the questions" >> $logFile
-    
-    # TODO Delete all comments below in final product
-    # Used to verify what will be saved inside the Answers.txt
-    # echo -e "\n\nGot the answers:"
-    # for index in $(seq 0 $((answersArrayCursor))); do
-    #     echo "${answersArray[$index]}"
-    # done
     
     # Save all the answers inside Answers.txt
     answersFile=("$questionFolder/Answers.txt")

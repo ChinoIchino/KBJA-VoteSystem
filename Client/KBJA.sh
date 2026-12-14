@@ -18,8 +18,6 @@ printHelpMain(){
 safeExit(){
     echo -e "\nDETECTED NON-SAFE EXIT\nWrapping up the program, please use the exit command next time.\n"
     kill -9 "$clientPid"
-    # ./ServerClient/Client 3 "s" "StopConnection"
-    #TODO Add safe exit (saving important information, etc...)
 
     exit 0
 }

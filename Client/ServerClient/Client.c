@@ -1,10 +1,8 @@
 /**
  * Calling the main with argv[1] =
  *  -1 : Connect to the server
- *  -2 : Start the listener
- *  -3 : Start the writter
- *  -4 : Send a packet read or write request
- *  -5 : Send a "special" packet (NOT IMPLEMENTED FOR NOW)
+ *  -2 : Send a packet read or write request
+ *  -3 : Send a "special" packet (NOT IMPLEMENTED FOR NOW)
  */
 
 #include <sys/types.h>
@@ -29,7 +27,8 @@
 #define MAX_BUF 10000
 #define MAX_BUF_MESSAGE 8192
 
-#define FIFO_PATH "/tmp/.KBJA_Client_FIFO.fifo"
+#define FIFO_PATH_SEND_MESSAGE "/tmp/.KBJA_Client_FIFO_SendMessage.fifo"
+#define FIFO_PATH_GET_MESSAGE "/tmp/.KBJA_Client_FIFO_GetMessage.fifo"
 
 static volatile int isRunning = 1;
 
@@ -44,8 +43,7 @@ void safeExit(int signal){
 
 void* serverWritter(void* arg){
     int *sdTemp = (int*) arg;
-    printf("Writter Got sd = %d // servAddr = %u:%d // cliAddr = %u:%d\n", sd, servAddr.sin_addr.s_addr, servAddr.sin_port, cliAddr.sin_addr.s_addr, cliAddr.sin_port);
-    // printf("writter called !\n");
+
     // Prepare the Packet struct
     char *tempHostname = malloc(sizeof(char) * 128);
     gethostname(tempHostname, 128);
@@ -58,7 +56,7 @@ void* serverWritter(void* arg){
     char *formatedMessage = malloc(packet->hostnameSize + MAX_BUF_MESSAGE);
     
     // Openning the pipe here, because it will stop the program until another process open it also
-    pipeFD = open(FIFO_PATH, O_RDONLY);
+    pipeFD = open(FIFO_PATH_SEND_MESSAGE, O_RDONLY);
     if(pipeFD < 0){
         printf("\nERROR Client.c serverWritter : trying to open pipe on read only returned %d\n", pipeFD);
         return NULL;
@@ -66,17 +64,17 @@ void* serverWritter(void* arg){
     while(isRunning){
         ssize_t readSize = read(pipeFD, packet->buffer, MAX_BUF_MESSAGE);
         if(readSize > 0){
-            // printf("Client got from fifo : %s", packet->buffer);
+            packet->buffer[readSize] = '\0';
             formatedMessage = getFormatedPacket(packet);
 
-            rc = sendto(*sdTemp, formatedMessage, packet->hostnameSize + MAX_BUF_MESSAGE, 0, (struct sockaddr*) &servAddr, sizeof(servAddr));
-            // isWaitingForResponse = 1;
+            rc = sendto(*sdTemp, formatedMessage, packet->hostnameSize + readSize + 1, 0, (struct sockaddr*) &servAddr, sizeof(servAddr));
             formatedMessage[0] = '\0';
             if(rc < 0){
                 printf("ERROR Client.c serverWritter : sendto function returned %d\n", rc);
             }
         }
     }
+    close(pipeFD);
 
     free(formatedMessage);
     free(packet);
@@ -86,19 +84,27 @@ void* serverWritter(void* arg){
 
 void* serverListener(void* arg){
     int *sdTemp = (int*) arg;
-    // sd = socket(AF_INET,SOCK_DGRAM,0);
     if(*sdTemp<0){
         FATAL("L26 : socket error");
     }
 
     char* listenerBuff = malloc(MAX_BUF);
     ssize_t receivedSize;
+
+    
     while(isRunning){
         receivedSize = recvfrom(*sdTemp, listenerBuff, MAX_BUF, 0, (struct sockaddr *) &servAddr, &servLen);
-        // printf("Received %lu\n", receivedSize);
         if(receivedSize > 0){
-            // 
-            printf("Client.c : received : '%s'\n", listenerBuff);
+            int toBashPipeFd;
+            while((toBashPipeFd = open(FIFO_PATH_GET_MESSAGE, O_WRONLY | O_NONBLOCK)) < 0){
+                struct timespec ts = {.tv_sec = 0, .tv_nsec = 100000000 }; // 100ms to wait
+                nanosleep(&ts, NULL);
+            }
+            
+            listenerBuff[receivedSize] = '\0';
+            write(toBashPipeFd, listenerBuff, receivedSize);
+
+            close(toBashPipeFd);
         }
     }
 
@@ -108,25 +114,21 @@ void* serverListener(void* arg){
 }
 
 void connectToServer(){
-
-    // Creating the pipe for messages
-    mkfifo(FIFO_PATH, 0666);
+    // Creating the pipe so 2 client processes can communicate
+    mkfifo(FIFO_PATH_SEND_MESSAGE, 0666);
+    // The pipe to send back to KBJA env
+    mkfifo(FIFO_PATH_GET_MESSAGE, 0666);
     
     // Connecting to the socket
     sd = socket(AF_INET,SOCK_DGRAM,0);
     if(sd<0){
         FATAL("L26 : socket error");
     } 
-    // printf("Socket established !\n");
     
     // Init values for the server
     servAddr.sin_family = AF_INET;
     servAddr.sin_addr.s_addr = htonl(INADDR_ANY);
     servAddr.sin_port = htons(LOCAL_SERVER_PORT);
-    printf("Client serv info : %u:%d\n", servAddr.sin_addr.s_addr, servAddr.sin_port);
-    
-    // rc = bind(sd, (struct sockaddr*) &cliAddr, sizeof(cliAddr));
-    // if(rc<0) FATAL("L32 : bind error");
 
     pthread_t writterThread;
     pthread_create(&writterThread, NULL, serverWritter, (void*) &sd);
@@ -143,7 +145,7 @@ void connectToServer(){
 
 
 void sendMessage(int argc, char* argv[]){
-    int writePipeFD = open(FIFO_PATH, O_WRONLY);
+    int writePipeFD = open(FIFO_PATH_SEND_MESSAGE, O_WRONLY);
     if(writePipeFD < 0){
         printf("ERROR sendMessage : open function returned with the value %d\n", writePipeFD);
         return;
@@ -155,40 +157,30 @@ void sendMessage(int argc, char* argv[]){
         totalToMalloc += strlen(argv[i]);
     }
 
-    // printf("Got the totalToMalloc : %ld\n", totalToMalloc);
-
     char* concatenatedMessage = malloc(totalToMalloc + (argc - 1));
     concatenatedMessage[0] = '\0';
 
     // Append all the informations into concatenatedMessage
-    // strcpy(concatenatedMessage, argv[2]);
     for(int i = 2; i < argc; i++){
         strcat(concatenatedMessage, argv[i]);
         if(i != argc - 1){
             strcat(concatenatedMessage, "$");
         }
-        // strcat(concatenatedMessage, "$");
 
     }
-    // strcat(concatenatedMessage, content);
 
     // Sent it to the server
-    write(writePipeFD, concatenatedMessage, MAX_BUF_MESSAGE);
+    write(writePipeFD, concatenatedMessage, strlen(concatenatedMessage));
+    close(writePipeFD);
     free(concatenatedMessage);
 
     exit(0);
 }
 
 int main(int argc, char* argv[]){
-    printf("Pid of client : %d\n", getpid());
-    // if(argc >= 5){
-    //     printf("Got .txt:\n%s\n", argv[4]);
-    // }
-
     signal(SIGINT, safeExit);
     signal(SIGTERM, safeExit);
     
-    // printf("argc=%d // argv=%s", argc, argv[2]);
     if(argc < 2){
         return 1;
     }
@@ -199,30 +191,25 @@ int main(int argc, char* argv[]){
             connectToServer();
             break;
         }
-        // case '2':{
-        //     serverWritter();
-        // }
-        // case '3':{
-        //     // serverListener();
-        // }
-        case '4':{
+        case '2':{
             if(argc == 6){
                 sendMessage(argc, argv);
             }else{
                 printf(
-                    "ERROR Client.c : sendMessage was ignored, expected 5 arguments got %d\n     Need to use format : %s 4 id_vote type command content\n"
+                    "ERROR Client.c : sendMessage was ignored, expected 5 arguments got %d\n     Need to use format : %s 2 id_vote type command content\n"
                     , argc - 1, argv[0]
                 );
                 return 0;
             }
             break;
         }
-        case '5':{
+        case '3':{
+            //FIXME Verify if this work
             if(argc == 4){
                 sendMessage(argc, argv);
             }else{
                 printf(
-                    "ERROR Client.c : sendMessage was ignored, expected 4 arguments got %d\n     Need to use format : %s 5 type command\n"
+                    "ERROR Client.c : sendMessage was ignored, expected 4 arguments got %d\n     Need to use format : %s 2 type command\n"
                     , argc - 1, argv[0]
                 );
                 return 0;

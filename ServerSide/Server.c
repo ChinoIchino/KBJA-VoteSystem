@@ -94,6 +94,7 @@ void* processInformation(void *rawPacket){
                             "saveAnswers",
                             voteId,
                             strtok(NULL, "$"),
+                            strtok(NULL, "$"),
                             NULL
                         };
                         execv("./DatabaseHandler.sh", argvForBashForLog);

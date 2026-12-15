@@ -18,10 +18,14 @@ saveQuestionsToVote(){
 
     echo "$contentToSave">$questionPath
 }
+# Compared to the other save function, this one append into the answers file
+# To avoid concurrency between threads, the file is read and overriden by the server, and not by KBJA
 saveAnswersToVote(){
-    # echo -e "saveAnswerToVote called !\n"
     local voteId="$1"
     local contentToSave="$2"
+
+    # If the offset is -1, then its a new answer, else its the offset of the user who responded
+    local offset="$3"
 
     local votePath=$(echo "VoteDatabase/Vote-$voteId")
     if [ ! -e $votePath ]; then
@@ -30,10 +34,27 @@ saveAnswersToVote(){
     fi
 
     local answersPath=$(echo "$votePath/Answers.txt")
-        if [ -e $answersPath ]; then
-        rm $answersPath
+    if [ ! -e $answersPath ]; then
+        touch $answersPath
     fi
-    echo "$contentToSave">$answersPath
+
+    mapfile -t answersFileSegmented < "$answersPath"
+    mapfile -t answersToAppend < <(printf '%s\n' "$contentToSave")
+
+    # If its new answers
+    if [[ "$offset" == "-1" ]]; then
+        answersFileSegmented+=("${answersToAppend[@]}")
+    # If its a answers modification
+    else
+        local cursor=0
+        local limit=$((offset + ${#answersToAppend[@]}))
+        for i in $(seq $((offset + 1)) $limit); do
+            answersFileSegmented[$i]=${answersToAppend[$cursor]}
+            cursor=$((cursor + 1))
+        done
+    fi
+
+    printf '%s\n' "${answersFileSegmented[@]}" > "$answersPath"
 }
 saveLogToVote(){
     local voteId="$1"
@@ -54,14 +75,11 @@ saveLogToVote(){
 readQuestionsFile(){
     local voteId="$1"
     local filePath=$(echo "VoteDatabase/Vote-$voteId/Questions.txt")
-    if [ ! -e $filePath ]; then
-        echo "ERROR DatabaseHandler : Questions file wasn't able to be read, on vote id $voteId."
-        return
-    fi
 
     if [ -e $filePath ]; then
         cat "$filePath" > "$FIFO_PATH"
     else
+        echo "WARNING DatabaseHandler : Questions file wasn't able to be read, on vote id $voteId. About to return NULL to the user."
         echo "NULL" > "$FIFO_PATH"
     fi
 }
@@ -69,14 +87,11 @@ readQuestionsFile(){
 readAnswersFile(){
     local voteId="$1"
     local filePath=$(echo "VoteDatabase/Vote-$voteId/Answers.txt")
-    if [ ! -e $filePath ]; then
-        echo "ERROR DatabaseHandler : Answers file wasn't able to be read, on vote id $voteId."
-        return
-    fi
 
     if [ -e $filePath ]; then
         cat "$filePath" > "$FIFO_PATH"
     else
+        echo "WARNING DatabaseHandler : Answers file wasn't able to be read, on vote id $voteId. About to return NULL to the user."
         echo "NULL" > "$FIFO_PATH"
     fi
 }
@@ -84,14 +99,11 @@ readAnswersFile(){
 readLogFile(){
     local voteId="$1"
     local filePath=$(echo "VoteDatabase/Vote-$voteId/Info.txt")
-    if [ ! -e $filePath ]; then
-        echo "ERROR DatabaseHandler : Log file wasn't able to be read, on vote id $voteId."
-        return
-    fi
 
     if [ -e $filePath ]; then
         cat "$filePath" > "$FIFO_PATH"
     else
+        echo "WARNING DatabaseHandler : Log file wasn't able to be read, on vote id $voteId. About to return NULL to the user."
         echo "NULL" > "$FIFO_PATH"
     fi
 }
@@ -103,7 +115,7 @@ case "$choice" in
         saveQuestionsToVote "$2" "$3"
         ;;
     "saveAnswers")
-        saveAnswersToVote "$2" "$3"
+        saveAnswersToVote "$2" "$3" "$4"
         ;;
     "saveLog")
         saveLogToVote "$2" "$3"

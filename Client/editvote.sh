@@ -2,7 +2,7 @@
 
 #TODO Verify if someone answered already the question. If yes, stop the modifications with a error message
 
-readonly FIFO_PATH=("/tmp/.KBJA_Client_FIFO_GetMessage.fifo")
+readonly ED_FIFO_PATH=("/tmp/.KBJA_Client_FIFO_GetMessage.fifo")
 
 RED='\033[0;31m'
 YELLOW='\033[0;33m'
@@ -70,12 +70,12 @@ editVoteEnv(){
 
     ./ServerClient/Client "2" "$idOfVote" "r" "rl" "_" &
     
-    logFile=$(cat "$FIFO_PATH")
+    logFile=$(cat "$ED_FIFO_PATH")
     wait "$!"
 
     ./ServerClient/Client "2" "$idOfVote" "r" "rq" "_" &
     
-    questionFile=$(cat "$FIFO_PATH")
+    questionFile=$(cat "$ED_FIFO_PATH")
     wait "$!"
     
     if [ "$questionFile" == "NULL" ]; then
@@ -338,27 +338,33 @@ editVoteEnv(){
 
                     cursor=$((cursor + 1))
                 done
+
+
+                mapfile -t fileToFormat < <(printf '%s\n' "${questionFileSegmented[@]}")
                 
                 cursor=0
                 currId=-1
                 sizeOfFileArray="${#fileToFormat[@]}"
-                while (( $cursor < $sizeOfFileArray )); do
+                # while (( $cursor < $sizeOfFileArray )); 
+                while (( $cursor < $((sizeOfFileArray - ammountOfAnswers - 1)) )); do
                     currCommand=$(echo "${fileToFormat[$cursor]}" | awk -F '[' '{print $1}')
 
                     if [[ "$currCommand" == "nq" ]]; then
                         currId=$((currId + 1))
+                        fileToFormat[$cursor]=$(echo "${fileToFormat[$cursor]}" | awk -v newId="$currId" '{sub(/\[[0-9]+;/, "[" newId ";"); print;}')
                     fi
 
-                    fileToFormat[$cursor]=$(echo "${fileToFormat[$cursor]}" | awk -v newId="$currId" '{sub(/\[[0-9]+;/, "[" newId ";"); print;}')
                     cursor=$((cursor + 1))
                 done
+                # Delete the excess
+                fileToFormat=("${fileToFormat[@]:0:$cursor}")
+                # Override questionFileSegmented with the formated array
+                questionFileSegmented=("${fileToFormat[@]}")
 
                 logFileSegmented+=("$(date) Removed a question with the command : rmq $idOfQuestion")
             else
                 echo -e "ERROR: The question id wasn't found, please enter a valid question id.\n"
             fi
-
-
         elif [ "$command" == "rma" ]; then
             validCommand=true
 
@@ -424,14 +430,37 @@ editVoteEnv(){
 
                 # If the answer id didnt leak, delete the answer, and fix the file
                 if [[ $validCommand == true ]]; then
-                    #Override the current index with the next one to "delete" the unwanted answer
-                    while (( $cursor <= $sizeOfFileArray )); do
-                        questionFileSegmented[$cursor]="${questionFileSegmented[$((cursor + 1))]}"
-                        cursor=$((cursor + 1))    
+                    deletedId=$cursor
+                    lastValidId=$((${#questionFileSegmented[@]} - 1))
+                
+                    # Shift elements left to overwrite the deleted answer
+                    shiftId=$deletedId
+                    while (( shiftId < lastValidId )); do
+                        questionFileSegmented[$shiftId]="${questionFileSegmented[$((shiftId + 1))]}"
+                        shiftId=$((shiftId + 1))
                     done
-
-                    #Override the current file with the modified one
-                    printf "%s\n" "${questionFileSegmented[@]}">$questionFile
+                
+                    # Remove the trailing duplicated element at the end of the array
+                    questionFileSegmented=("${questionFileSegmented[@]:0:$lastValidId}")
+                
+                    # Update answer IDs for later na lines in this same question
+                    scanId=$deletedId
+                    while (( scanId < ${#questionFileSegmented[@]} )); do
+                        currentCommand=$(echo "${questionFileSegmented[$scanId]}" | awk -F '[' '{print $1}')
+                        if [[ "$currentCommand" == "nq" ]]; then
+                            break
+                        fi
+                
+                        if [[ "$currentCommand" == "na" ]]; then
+                            currentAnswerId=$(echo "${questionFileSegmented[$scanId]}" | awk -F '[][]' '{print $2}' | awk -F ';' '{print $1}')
+                            if (( currentAnswerId > idOfAnswer )); then
+                                newAnsId=$((currentAnswerId - 1))
+                                questionFileSegmented[$scanId]=$(echo "${questionFileSegmented[$scanId]}" | awk -v newId="$newAnsId" '{sub(/\[[0-9]+;/, "[" newId ";"); print}')
+                            fi
+                        fi
+                
+                        scanId=$((scanId + 1))
+                    done
 
                     logFileSegmented+=("$(date) Removed a answer with the command : rma $idOfQuestion $idOfAnswer")
                 fi

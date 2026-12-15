@@ -204,12 +204,11 @@ int main(int argc, char* argv[]){
             break;
         }
         case '3':{
-            //FIXME Verify if this work
-            if(argc == 4){
+            if(argc == 7){
                 sendMessage(argc, argv);
             }else{
                 printf(
-                    "ERROR Client.c : sendMessage was ignored, expected 4 arguments got %d\n     Need to use format : %s 2 type command\n"
+                    "ERROR Client.c : sendMessage was ignored, expected 7 arguments got %d\n     Need to use format : %s 3 id_vote type command content offset\n"
                     , argc - 1, argv[0]
                 );
                 return 0;

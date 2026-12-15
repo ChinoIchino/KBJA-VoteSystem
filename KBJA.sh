@@ -16,6 +16,7 @@ printHelpMain(){
     echo "- rmvote <id of vote>: delete the whole vote file for the selected id"
     echo "- catvote <id of vote>: print all question(s) and answer(s) of a vote"
     echo "- closevote <id of vote>: Change the expiration date to now so the vote is close imediately"
+    echo "- resultvote <id of vote>: Show the histogram of a vote"
     echo -e "- editvote <id of vote>: edit a previously created vote, only the author is authorized to do so\n"
 }
 safeExit(){
@@ -99,6 +100,74 @@ closevote(){
     fi
 }
 
+resultvote(){
+
+    local logFile="$VOTE_FOLDER/Vote-$possibleId/Info.log"
+    local answerFile="$VOTE_FOLDER/Vote-$possibleId/Answers.txt"
+
+    if [ ! -e "$logFile" ]; then
+        echo -e "ERROR: Vote unavailable. The vote id[$idOfVote] doesn't contain any author identity.\n"
+        return
+    fi
+    if [ ! -e "$answerFile" ]; then
+        echo -e "ERROR: Vote unavailable. The vote id[$idOfVote] doesn't contain any author identity.\n"
+        return
+    fi
+
+        mapfile -t logFileSegmented < "$logFile"
+        local sizeOfLogFileArray="${#logFileSegmented[@]}"
+
+        local answerNumber=0
+        local questionNumber=0
+        local cursor=0
+        while (( $cursor < $sizeOfLogFileArray )); do
+            currLine=$(echo "${logFileSegmented[$cursor]}")
+            if echo "$currLine" | grep -Eq '.*nq\[.*'; then
+                answerNumber=0
+                local question=$(echo "$currLine" | sed -n 's/.*Question:\(.*\) \/ Have multiple choice:.*/\1/p')
+                questionNumber=$((questionNumber + 1))
+                echo ""
+                echo "Question $questionNumber :"
+                echo "$question"
+            elif echo "$currLine" | grep -Eq '.*na\[.*'; then
+                local answer=$(echo "$currLine" | sed -n 's/.*Answer:\(.*\)]/\1/p')
+                answerNumber=$((answerNumber + 1))
+                echo "$answer"
+                showHistogram "$((questionNumber - 1))" "$answerNumber" "$answerFile"
+            fi
+            cursor=$((cursor + 1))
+        done
+        echo ""
+}
+
+showHistogram(){
+
+    local questionNumber=$1
+    local answerNumber=$2
+    local answerFile=$3
+    local cursor=0
+    local counter=0
+
+    mapfile -t answerFileSegmented < "$answerFile"
+    sizeOfAnswerFileArray="${#answerFileSegmented[@]}"
+    while (( $cursor < $sizeOfAnswerFileArray )); do
+            currLine=$(echo "${answerFileSegmented[$cursor]}")
+            if [[ "$currLine" =~ ^asw\[$questionNumber\;$answerNumber\]$ ]]; then
+                counter=$((counter + 1))
+            fi
+            cursor=$((cursor + 1))
+    done
+
+    numberOfChar=$((counter * 5))
+    local i=0
+    local peak=""
+    for ((i=0; i<numberOfChar; i++)); do
+        peak+="="
+    done
+
+    echo "$peak ($counter)"
+}
+
 echo -e "
 ${INVERT}|${RESET}  ${BLUE}@@@@@       &@@@@# .@@@@@@@@@@@@#     ${RED} @@@@@          @@@@#          ${INVERT}|${RESET}
 ${INVERT}|${RESET}  ${BLUE}@###@     @@###@@  &@#############@&  ${RED}.@###@         @%###@&         ${INVERT}|${RESET}
@@ -176,6 +245,14 @@ while true; do
                 echo -e "ERROR: Vote unavailable. Id[$possibleId] wasn't found\n"
             fi
             closevote
+            ;;
+        "resultvote")
+            possibleId=$(echo "$input" | awk -F ' ' '{print $2}')
+            folderForResearch=("$VOTE_FOLDER/Vote-$possibleId")
+            if [ ! -e "$folderForResearch" ]; then
+                echo -e "ERROR: Vote unavailable. Id[$possibleId] wasn't found\n"
+            fi
+            resultvote
             ;;
         *) 
             echo -e "ERROR : Command not found. Having trouble finding a command ? Try the 'help' command.\n"

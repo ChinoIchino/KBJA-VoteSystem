@@ -1,0 +1,15 @@
+Creation date: 15-12-2026 17:59:05
+Expiration date: 20-12-2026 17:59:07
+Author[debian;julien]
+mar. 15 déc. 2026 17:59:36 CET debian : Used the command nq[id:0 / Question:Kamil est-il le goat ? / Have multiple choice:0]
+mar. 15 déc. 2026 17:59:43 CET debian : Used the command na[id of question:0 / Answer:oui c'est le goat]
+mar. 15 déc. 2026 17:59:56 CET debian : Used the command na[id of question:0 / Answer:non (je suis fou)]
+mar. 15 déc. 2026 18:00:08 CET debian : Used the command nq[id:1 / Question:Apex ? / Have multiple choice:0]
+mar. 15 déc. 2026 18:00:12 CET debian : Used the command na[id of question:1 / Answer:oui]
+mar. 15 déc. 2026 18:00:17 CET debian : Used the command na[id of question:1 / Answer:non]
+mar. 15 déc. 2026 18:00:27 CET debian : Used the command nq[id:2 / Question:j'ai plus d'idée / Have multiple choice:0]
+mar. 15 déc. 2026 18:00:32 CET debian : Used the command na[id of question:2 / Answer:ntm]
+mar. 15 déc. 2026 18:00:36 CET debian : Used the command na[id of question:2 / Answer:jsp]
+Quit_Environment[debian;mar. 15 déc. 2026 18:00:39 CET]
+mar. 15 déc. 2026 18:00:57 CET debian : Started answering the vote
+mar. 15 déc. 2026 18:01:07 CET debian : Finished answering all the questions

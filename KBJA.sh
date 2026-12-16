@@ -16,9 +16,10 @@ printHelpMain(){
     echo "- rmvote <id of vote>: delete the whole vote file for the selected id"
     echo "- catvote <id of vote>: print all question(s) and answer(s) of a vote"
     echo "- closevote <id of vote>: Change the expiration date to now so the vote is close imediately"
+    echo "- lsvote <user>: Print all vote made by the choose user"
     echo "- resultvote <id of vote>: Show the histogram of a vote"
     echo "- statvote <id of vote>: Create a pdf file about the statistic of a vote"
-    echo "- sysvote : Creat a pdf file about the statistics of the KBJA environement"
+    echo "- sysvote : Create a pdf file about the statistics of the KBJA environement"
     echo -e "- editvote <id of vote>: edit a previously created vote, only the author is authorized to do so\n"
 }
 safeExit(){
@@ -299,6 +300,31 @@ ammountOfAnswerers(){
     echo "Ammount of people who votes : $counter"
 }
 
+lsvote(){
+    local user=$1
+    echo "Vote made by $user :"
+    
+    for currentVoteFolder in "$VOTE_FOLDER"*/; do
+
+        [ -d "$currentVoteFolder" ] || continue
+
+        logFile="$currentVoteFolder/Info.log"
+        if [ ! -e "$logFile" ]; then
+            echo -e "ERROR: Vote unavailable. The vote id[$idOfVote] doesn't contain any author identity.\n"
+        else
+            mapfile -t logFileSegmented < "$logFile"
+        fi
+
+        if echo "${logFileSegmented[2]}" | grep -Eq "Author\[.*;${user}\]"; then
+            local possibleId=$(echo "$currentVoteFolder" | sed -n 's/.*Vote-\([^/]*\)\/$/\1/p')
+            echo "$(basename "$currentVoteFolder")"
+        fi
+
+    done
+
+    echo ""
+}
+
 echo -e "
 ${INVERT}|${RESET}  ${BLUE}@@@@@       &@@@@# .@@@@@@@@@@@@#     ${RED} @@@@@          @@@@#          ${INVERT}|${RESET}
 ${INVERT}|${RESET}  ${BLUE}@###@     @@###@@  &@#############@&  ${RED}.@###@         @%###@&         ${INVERT}|${RESET}
@@ -395,6 +421,10 @@ while true; do
             ;;
         "sysvote")
             sysvote
+            ;;
+        "lsvote")
+            userToResearch=$(echo "$input" | awk -F ' ' '{print $2}')
+            lsvote "$userToResearch"
             ;;
         *) 
             echo -e "ERROR : Command not found. Having trouble finding a command ? Try the 'help' command.\n"

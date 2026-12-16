@@ -17,6 +17,8 @@ printHelpMain(){
     echo "- catvote <id of vote>: print all question(s) and answer(s) of a vote"
     echo "- closevote <id of vote>: Change the expiration date to now so the vote is close imediately"
     echo "- resultvote <id of vote>: Show the histogram of a vote"
+    echo "- statvote <id of vote>: Create a pdf file about the statistic of a vote"
+    echo "- sysvote : Creat a pdf file about the statistics of the KBJA environement"
     echo -e "- editvote <id of vote>: edit a previously created vote, only the author is authorized to do so\n"
 }
 safeExit(){
@@ -149,7 +151,7 @@ showHistogram(){
     local counter=0
 
     mapfile -t answerFileSegmented < "$answerFile"
-    sizeOfAnswerFileArray="${#answerFileSegmented[@]}"
+    local sizeOfAnswerFileArray="${#answerFileSegmented[@]}"
     while (( $cursor < $sizeOfAnswerFileArray )); do
             currLine=$(echo "${answerFileSegmented[$cursor]}")
             if [[ "$currLine" =~ ^asw\[$questionNumber\;$answerNumber\]$ ]]; then
@@ -166,6 +168,135 @@ showHistogram(){
     done
 
     echo "$peak ($counter)"
+}
+
+statvote(){
+    logFile="$VOTE_FOLDER/Vote-$possibleId/Info.log"
+    if [ ! -e "$logFile" ]; then
+        echo -e "ERROR: Vote unavailable. The vote id[$idOfVote] doesn't contain any author identity.\n"
+    else
+        mapfile -t logFileSegmented < "$logFile"
+    fi
+
+    local statOfVoteStream="Statistic-of-vote-$possibleId.tex"
+
+    touch "$statOfVoteStream"
+    chmod u+w $statOfVoteStream
+
+    echo "\documentclass{article}" > "$statOfVoteStream"
+    echo "\usepackage[utf8]{inputenc}" >> "$statOfVoteStream"
+    echo "\begin{document}" >> "$statOfVoteStream"
+
+    echo "\section*{Statistic of the vote Vote-$possibleId}" >> "$statOfVoteStream"
+
+    echo "\begin{verbatim}" >> "$statOfVoteStream"
+
+    echo "${logFileSegmented[0]}" >> "$statOfVoteStream"
+    echo "${logFileSegmented[1]}" >> "$statOfVoteStream"
+    echo "${logFileSegmented[2]}" >> "$statOfVoteStream"
+
+    resultvote >> "$statOfVoteStream"
+
+    echo "" >> "$statOfVoteStream"
+
+    echo "Creation date of the PDF : $(date '+%d-%m-%Y %H:%M:%S')" >> "$statOfVoteStream"
+
+    echo "\end{verbatim}" >> "$statOfVoteStream"
+
+    echo "\end{document}" >> "$statOfVoteStream"
+
+    pdflatex "$statOfVoteStream"
+
+    rm "$statOfVoteStream"
+    rm "Statistic-of-vote-$possibleId.log"
+    rm "Statistic-of-vote-$possibleId.aux"
+}
+
+sysvote(){
+
+    local statOfVoteStream="SystemKABJA.tex"
+
+    touch "$statOfVoteStream"
+    chmod u+w $statOfVoteStream
+
+    echo "\documentclass{article}" > "$statOfVoteStream"
+    echo "\usepackage[utf8]{inputenc}" >> "$statOfVoteStream"
+    echo "\begin{document}" >> "$statOfVoteStream"
+
+    echo "\section*{Statistic the KBJA vote system}" >> "$statOfVoteStream"
+
+    echo "\begin{verbatim}" >> "$statOfVoteStream"
+
+    for currentVoteFolder in "$VOTE_FOLDER"*/; do
+
+        [ -d "$currentVoteFolder" ] || continue
+
+        logFile="$currentVoteFolder/Info.log"
+        if [ ! -e "$logFile" ]; then
+            echo -e "ERROR: Vote unavailable. The vote id[$idOfVote] doesn't contain any author identity.\n"
+        else
+            mapfile -t logFileSegmented < "$logFile"
+        fi
+
+        echo "Vote : $(basename "$currentVoteFolder")" >> "$statOfVoteStream"
+
+        echo "${logFileSegmented[0]}" >> "$statOfVoteStream"
+        echo "${logFileSegmented[1]}" >> "$statOfVoteStream"
+        echo "${logFileSegmented[2]}" >> "$statOfVoteStream"
+
+        ammountOfAnswerers "$currentVoteFolder" >> "$statOfVoteStream"
+
+        possibleId=$(echo "$currentVoteFolder" | sed -n 's/.*Vote-\([^/]*\)\/$/\1/p')
+
+        resultvote >> "$statOfVoteStream"
+
+        echo "" >> "$statOfVoteStream"
+
+    done
+
+    echo "" >> "$statOfVoteStream"
+
+
+    echo "Creation date of the PDF : $(date '+%d-%m-%Y %H:%M:%S')" >> "$statOfVoteStream"
+
+    echo "\end{verbatim}" >> "$statOfVoteStream"
+
+    echo "\end{document}" >> "$statOfVoteStream"
+
+    pdflatex "$statOfVoteStream"
+
+    rm "$statOfVoteStream"
+    rm "SystemKABJA.log"
+    rm "SystemKABJA.aux"
+
+}
+
+ammountOfAnswerers(){
+    local voteFolder=$1
+
+    local answerFile="$voteFolder/Answers.txt"
+
+    if [ ! -e "$answerFile" ]; then
+        echo -e "ERROR: Vote unavailable. The vote id[$idOfVote] doesn't contain any author identity.\n"
+        return
+    fi
+
+    mapfile -t answerFileSegmented < "$answerFile"
+    local sizeOfAnswerFileArray="${#answerFileSegmented[@]}"
+
+    local answerNumber=0
+    local questionNumber=0
+    local cursor=0
+    local counter=0
+
+    while (( $cursor < $sizeOfAnswerFileArray )); do
+            currLine=$(echo "${answerFileSegmented[$cursor]}")
+            if (echo "$currLine" | grep -Eq '.*newasw.*'); then
+                counter=$((counter + 1))
+            fi
+            cursor=$((cursor + 1))
+    done
+    echo "Ammount of people who votes : $counter"
 }
 
 echo -e "
@@ -253,6 +384,17 @@ while true; do
                 echo -e "ERROR: Vote unavailable. Id[$possibleId] wasn't found\n"
             fi
             resultvote
+            ;;
+        "statvote")
+            possibleId=$(echo "$input" | awk -F ' ' '{print $2}')
+            folderForResearch=("$VOTE_FOLDER/Vote-$possibleId")
+            if [ ! -e "$folderForResearch" ]; then
+                echo -e "ERROR: Vote unavailable. Id[$possibleId] wasn't found\n"
+            fi
+            statvote
+            ;;
+        "sysvote")
+            sysvote
             ;;
         *) 
             echo -e "ERROR : Command not found. Having trouble finding a command ? Try the 'help' command.\n"

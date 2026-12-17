@@ -1,0 +1,15 @@
+Creation date: 17-12-2026 01:09:10
+Expiration date: 22-12-2026 01:09:13
+Author[debian;Kamil]
+jeu. 17 déc. 2026 01:09:38 CET debian : Used the command nq[id:0 / Question:Combien font 3x3 ? / Have multiple choice:0]
+jeu. 17 déc. 2026 01:09:42 CET debian : Used the command na[id of question:0 / Answer:9]
+jeu. 17 déc. 2026 01:09:49 CET debian : Used the command na[id of question:0 / Answer:6]
+jeu. 17 déc. 2026 01:09:53 CET debian : Used the command na[id of question:0 / Answer:27]
+jeu. 17 déc. 2026 01:10:01 CET debian : Used the command na[id of question:0 / Answer:30]
+jeu. 17 déc. 2026 01:10:21 CET debian : Used the command nq[id:1 / Question:Suis-je à court d'idée ? / Have multiple choice:0]
+jeu. 17 déc. 2026 01:10:24 CET debian : Used the command na[id of question:1 / Answer:oui]
+jeu. 17 déc. 2026 01:10:30 CET debian : Used the command na[id of question:1 / Answer:oui x2]
+jeu. 17 déc. 2026 01:10:35 CET debian : Used the command na[id of question:1 / Answer:non]
+Quit_Environment[debian;jeu. 17 déc. 2026 01:10:37 CET]
+jeu. 17 déc. 2026 01:10:48 CET debian : Started answering the vote
+jeu. 17 déc. 2026 01:10:52 CET debian : Finished answering all the questions

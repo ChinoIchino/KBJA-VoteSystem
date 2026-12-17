@@ -1,0 +1,18 @@
+Creation date: 17-12-2026 00:57:03
+Expiration date: 27-12-2026 00:57:10
+Author[debian;Julien]
+jeu. 17 déc. 2026 00:57:45 CET debian : Used the command nq[id:0 / Question:Quel langage apprend-t-on en Systeme et Reseaux ? / Have multiple choice:0]
+jeu. 17 déc. 2026 00:57:55 CET debian : Used the command na[id of question:0 / Answer:Bash]
+jeu. 17 déc. 2026 00:58:03 CET debian : Used the command na[id of question:0 / Answer:Assembleur]
+jeu. 17 déc. 2026 00:58:09 CET debian : Used the command na[id of question:0 / Answer:Rust]
+jeu. 17 déc. 2026 00:58:29 CET debian : Used the command nq[id:1 / Question:Combien font 6 x 7 ? / Have multiple choice:0]
+jeu. 17 déc. 2026 00:58:38 CET debian : Used the command na[id of question:1 / Answer:1949]
+jeu. 17 déc. 2026 00:58:42 CET debian : Used the command na[id of question:1 / Answer:12]
+jeu. 17 déc. 2026 00:58:48 CET debian : Used the command na[id of question:1 / Answer:42]
+jeu. 17 déc. 2026 00:59:53 CET debian : Used the command nq[id:2 / Question:Vous avez 3 pommes, quelle est la distance terre/lune ? / Have multiple choice:0]
+jeu. 17 déc. 2026 00:59:59 CET debian : Used the command na[id of question:2 / Answer:bah je sais pas]
+jeu. 17 déc. 2026 01:00:50 CET debian : Used the command na[id of question:2 / Answer:384 400 km]
+jeu. 17 déc. 2026 01:01:14 CET debian : Used the command na[id of question:2 / Answer:2.5L]
+Quit_Environment[debian;jeu. 17 déc. 2026 01:01:21 CET]
+jeu. 17 déc. 2026 01:01:39 CET debian : Started answering the vote
+jeu. 17 déc. 2026 01:01:48 CET debian : Finished answering all the questions

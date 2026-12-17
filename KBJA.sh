@@ -215,7 +215,7 @@ statvote(){
 
 sysvote(){
 
-    local statOfVoteStream="SystemKABJA.tex"
+    local statOfVoteStream="SystemKBJA.tex"
 
     touch "$statOfVoteStream"
     chmod u+w $statOfVoteStream

@@ -1,0 +1,19 @@
+Creation date: 17-12-2026 01:02:22
+Expiration date: 25-12-2026 01:02:24
+Author[debian;Kamil]
+jeu. 17 déc. 2026 01:02:47 CET debian : Used the command nq[id:0 / Question:quelle est la meilleur classe sur vesteria ? / Have multiple choice:0]
+jeu. 17 déc. 2026 01:02:53 CET debian : Used the command na[id of question:0 / Answer:Tank]
+jeu. 17 déc. 2026 01:03:02 CET debian : Used the command na[id of question:0 / Answer:Archer]
+jeu. 17 déc. 2026 01:03:09 CET debian : Used the command na[id of question:0 / Answer:Berserker]
+jeu. 17 déc. 2026 01:04:16 CET debian : Used the command nq[id:1 / Question:Combien de shot faut il à Caio pour être soul ? / Have multiple choice:0]
+jeu. 17 déc. 2026 01:04:21 CET debian : Used the command na[id of question:1 / Answer:1]
+jeu. 17 déc. 2026 01:04:25 CET debian : Used the command na[id of question:1 / Answer:2]
+jeu. 17 déc. 2026 01:04:33 CET debian : Used the command na[id of question:1 / Answer:2m10]
+jeu. 17 déc. 2026 01:05:11 CET debian : Used the command nq[id:2 / Question:En bash, à quoi sert la commande rm ? / Have multiple choice:0]
+jeu. 17 déc. 2026 01:05:38 CET debian : Used the command na[id of question:2 / Answer:rm sert à supprimer un fichier]
+jeu. 17 déc. 2026 01:05:50 CET debian : Used the command na[id of question:2 / Answer:rm sert à se deplacer]
+jeu. 17 déc. 2026 01:06:05 CET debian : Used the command na[id of question:2 / Answer:rm tue un processus]
+jeu. 17 déc. 2026 01:06:29 CET debian : Used the command na[id of question:2 / Answer:rm sert à afficher la liste des dossier présent]
+Quit_Environment[debian;jeu. 17 déc. 2026 01:06:31 CET]
+jeu. 17 déc. 2026 01:06:39 CET debian : Started answering the vote
+jeu. 17 déc. 2026 01:07:00 CET debian : Finished answering all the questions

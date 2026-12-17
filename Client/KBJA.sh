@@ -8,17 +8,24 @@
 source newvote.sh
 source repvote.sh
 source editvote.sh
+source closevote.sh
+source catvote.sh
+source statvote.sh
 
 printHelpMain(){
-    echo "Available commands:"
-    echo "- newvote : enter the vote creation environment"
-    echo "- repvote <id of vote>: answer a vote, if the vote have already been answered, modify the registered answers"
-    echo -e "- editvote <id of vote>: edit a previously created vote, only the author is authorized to do so\n"
+    echo -e "Available commands:
+        - ${RED}newvote${RESET} : enter the vote creation environment
+        - ${RED}repvote${RESET} ${YELLOW}<id of vote>${RESET} : answer a vote, if the vote have already been answered, modify the registered answers
+        - ${RED}editvote${RESET} ${YELLOW}<id of vote>${RESET} : edit a previously created vote, only the author is authorized to do so
+        - ${RED}rmvote${RESET} ${YELLOW}<id of vote>${RESET} : delete the whole vote file for the selected id
+        - ${RED}catvote${RESET} ${YELLOW}<id of vote>${RESET} : print all question(s) and answer(s) of a vote
+        - ${RED}closevote${RESET} ${YELLOW}<id of vote>${RESET} : Change the expiration date to now so the vote is close imediately
+        - ${RED}resultvote${RESET} ${YELLOW}<id of vote>${RESET} : Show the histogram of a vote
+        - ${RED}statvote${RESET} ${YELLOW}<id of vote>${RESET} : Create a pdf file about the statistic of a vote\n"
 }
 safeExit(){
     echo -e "\nDETECTED NON-SAFE EXIT\nWrapping up the program, please use the exit command next time.\n"
-    ./ServerClient/Client 2 "StopConnection"
-    #TODO Add safe exit (saving important information, etc...)
+    kill -9 "$clientPid"
 
     exit 0
 }
@@ -26,9 +33,14 @@ safeExit(){
 # Adding a trap in case the user use, ctrl+C or another method to quit non safely
 trap safeExit INT TERM
 
+# Connect the user to the server, and start the writter and listener
+./ServerClient/Client "1" &
+clientPid="$!"
+
 RED='\033[0;31m'
 INVERT='\033[0;30;47m'
 BLUE='\033[0;34m'
+YELLOW='\033[0;33m'
 RESET='\033[0m'
 
 echo -e "
@@ -46,37 +58,59 @@ ${INVERT}|${RESET}                                  ${RED},@@@@@###&@           
 ${INVERT}|${RESET}                                  ${RED},@%###%@@*                           ${INVERT}|${RESET}
 "
 echo "------ Entering KBJA Environment ------"
-# Connect the user to the server
-./ServerClient/Client 1 &
-
-# Send the first packet to the server
-./ServerClient/Client 2 "StartConnection"
 
 while true; do
     read -p "KBJA> " input
     
     command=$(echo "$input" | awk '{print $1}')
     
-    if [ "$command" = "exit" ]; then
-        ./ServerClient/Client 2 "StopConnection"
+    case "$command" in
+        "exit")
         echo -e "------ Exited Successfully KBJA Environment ------\n"
+        kill -9 "$clientPid"
         break;
-    elif [ "$command" = "help" ]; then
+        ;;
+    "help")
         printHelpMain
-    elif [ "$command" = "newvote" ]; then
+        ;;
+    "newvote")
         newVoteEnv
-    elif [ "$command" = "repvote" ]; then
+        ;;
+    "repvote")
         possibleId=$(echo "$input" | awk -F ' ' '{print $2}')
         repVoteEnvMod "$possibleId"
-
+    
         # Override the repVoteEnv trap with the main one
         trap safeExit INT TERM
-    elif [ "$command" = "editvote" ]; then
+        ;;
+    "editvote")
         possibleId=$(echo "$input" | awk -F ' ' '{print $2}')
         editVoteEnv "$possibleId"
         
         trap safeExit INT TERM
-    else
+        ;;
+    "rmvote")
+        possibleId=$(echo "$input" | awk -F ' ' '{print $2}')
+        ./ServerClient/Client "2" "$possibleId" "s" "dall" "_"
+        ;;
+    "catvote")
+        possibleId=$(echo "$input" | awk -F ' ' '{print $2}')
+        catvote "$possibleId"
+        ;;
+    "closevote")
+        possibleId=$(echo "$input" | awk -F ' ' '{print $2}')
+        closevote "$possibleId"
+        ;;
+    "statvote")
+        possibleId=$(echo "$input" | awk -F ' ' '{print $2}')
+        statvote "$possibleId"
+        ;;
+    "resultvote")
+        possibleId=$(echo "$input" | awk -F ' ' '{print $2}')
+        resultvote "$possibleId"
+        ;;
+    *) 
         echo -e "ERROR : Command not found. Having trouble finding a command ? Try the 'help' command.\n"
-    fi
+        ;;
+    esac
 done

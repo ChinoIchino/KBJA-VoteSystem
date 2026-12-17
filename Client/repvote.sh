@@ -1,14 +1,15 @@
 #!/bin/bash
 
-# TODO Create a function for modifying previous answers
+readonly FIFO_PATH=("/tmp/.KBJA_Client_FIFO_GetMessage.fifo")
+readonly ANSWER_FILE=("/tmp/.KBJA_Answers.txt")
 
-# Needed to call it something else than SHARED_FOLDER, because the var name is already used inside editvote.sh
-readonly SHARED_FOLDER_REP=("/home/chino/Desktop/Project/L3SystemesEtReseaux/proj/FakeSharedEnv/")
 
 # If the user quit abruptly inside the answer environment, it send him back to the main one
 repSafeExit(){
     echo -e "\nDETECTED NON-SAFE EXIT\nAll responses given won't be saved\n"
-    echo "$(date) $HOSTNAME : Quit abruptly, his answers weren't saved" >> $logFile
+    logFileSegmented+=("$(date) $HOSTNAME : Quit abruptly, his answers weren't saved")
+
+    ./ServerClient/Client "2" "$idOfVote" "w" "nl" "$(printf '%s\n' "${logFileSegmented[@]}")"
 }
 
 # Append a new vote
@@ -20,36 +21,29 @@ repVoteEnv(){
     local idOfVote="$1"
 
     local offset="$2"
-    # echo "Got offset='$offset'"
 
-    # Save the path to the folder inside questionFolder and verify if it exist
-    questionFolder=("$SHARED_FOLDER_REP/Vote-$idOfVote")
-    if [ ! -e "$questionFolder" ]; then
-        echo -e "ERROR: Vote unavailable. Id[$idOfVote] wasn't found\n"
-        return
-    fi
+    ./ServerClient/Client "2" "$idOfVote" "r" "rq" "_" &
+    questionFile=$(cat "$FIFO_PATH")
+    wait "$!"
 
-    # Save the path to the questions file and verify if it exist
-    questionFile=("$questionFolder/Questions.txt")
-    if [ ! -e "$questionFile" ]; then
-        echo -e "ERROR: Vote unavailable. The vote id[$idOfVote] doesn't contain any questions.\n"
-        return
-    fi
+    ./ServerClient/Client "2" "$idOfVote" "r" "rl" "_" &
+    logFile=$(cat "$FIFO_PATH")
+    wait "$!"
 
-    logFile=("$questionFolder/Info.log")
+    mapfile -t logFileSegmented <<< "$logFile"
 
     if [[ "$offset" == "" ]]; then
-        echo "$(date) $HOSTNAME : Started answering the vote" >> $logFile
+        logFileSegmented+=("$(date) $HOSTNAME : Started answering the vote")
+        # echo "$(date) $HOSTNAME : Started answering the vote" >> $logFile
     else
-        echo "$(date) $HOSTNAME : Started modifying his answers" >> $logFile
+        logFileSegmented+=("$(date) $HOSTNAME : Started modifying his answers")
+        # echo "$(date) $HOSTNAME : Started modifying his answers" >> $logFile
     fi
 
     # Save the Questions.txt content inside a array
-    readarray -t fileArray < "$questionFile"
+    readarray -t fileArray <<< "$questionFile"
     sizeOfFileArray="${#fileArray[@]}"
     cursor=0
-
-    # echo -e "Got the amm of line of the array: $sizeOfFileArray"
 
     echo -e "\n------ Entering KBJA-rep Environment ------"
 
@@ -62,12 +56,12 @@ repVoteEnv(){
 
         # Get the question line
         currLine=$(echo "${fileArray[$cursor]}" | awk -F '[' '{print $2}' | awk -F ']' '{print $1}')
-        
-        # Get the attributs of the question 
+
+        # Get the attributs of the question
         isMultChoice=$(echo "$currLine" | awk -F ';' '{print $3}')
         currIndex=$(echo "$currLine" | awk -F ';' '{print $1}')
         currText=$(echo "$currLine" | awk -F ';' '{print $2}')
-        
+
         # Update the oldIndex
         oldIndex=$((currIndex))
 
@@ -79,27 +73,22 @@ repVoteEnv(){
 
         cursor=$((cursor + 1))
         answerNumber=1
-        
-        currLine=$(echo "${fileArray[$cursor]}" | awk -F '[' '{print $2}' | awk -F ']' '{print $1}')
-        currIndex=$(echo "$currLine" | awk -F ';' '{print $1}')
-        while (( $oldIndex == $currIndex )); do
-            currAnswer=$(echo "$currLine" | awk -F ';' '{print $2}')
-            
-            echo "$answerNumber: $currAnswer"
 
-            answerNumber=$((answerNumber + 1))
-            cursor=$((cursor + 1))
-
-            # A verification so that the variable currLine doesn't get incremented
-            # when its the last answer of the entire file
-            if (( $cursor >= $sizeOfFileArray )); then
+        while (( $cursor < $sizeOfFileArray )); do
+            nextPrefix=$(echo "${fileArray[$cursor]}" | awk -F '[' '{print $1}')
+            if [[ "$nextPrefix" != "na" ]]; then
                 break;
             fi
 
             currLine=$(echo "${fileArray[$cursor]}" | awk -F '[' '{print $2}' | awk -F ']' '{print $1}')
-            currIndex=$(echo "$currLine" | awk -F ';' '{print $1}')
-        done
+            currAnswer=$(echo "$currLine" | awk -F ';' '{print $2}')
 
+            echo "$answerNumber: $currAnswer"
+
+            answerNumber=$((answerNumber + 1))
+            cursor=$((cursor + 1))
+        done
+        
         read -p "KBJA-asw> Answer: " input
         
         # Verify if the current response is conform
@@ -128,9 +117,6 @@ repVoteEnv(){
 
                 # If its a new valid answer it goes into the answers
                 if [[ $validAnswer == true ]]; then
-                    # TODO delete those prints in final release
-                    # I'm keeping this print just in case
-                    # echo -e "No duplicates were found, adding it into the choices\ncurrItem=$currInput"
                     newChoices+=("$currInput")
                 fi
             done
@@ -166,37 +152,19 @@ repVoteEnv(){
         fi
     done
 
-
-    echo "$(date) $HOSTNAME : Finished answering all the questions" >> $logFile
+    logFileSegmented+=("$(date) $HOSTNAME : Finished answering all the questions")
     
-    # TODO Delete all comments below in final product
-    # Used to verify what will be saved inside the Answers.txt
-    # echo -e "\n\nGot the answers:"
-    # for index in $(seq 0 $((answersArrayCursor))); do
-    #     echo "${answersArray[$index]}"
-    # done
-    
-    # Save all the answers inside Answers.txt
-    answersFile=("$questionFolder/Answers.txt")
-
     # If a offset wasn't given, then its the first time the user is answering to the vote
     if [[ "$offset" == "" ]]; then
-        echo -e "newasw[$HOSTNAME]" >> $answersFile
+        mapfile -t answersToAdd <<< "newasw[$HOSTNAME]"
+        # answersToAdd+=("newasw[$HOSTNAME]")
         for index in $(seq 0 $((answersArrayCursor - 1))); do
-            echo -n -e "${answersArray[$index]}\n" >> $answersFile
+            answersToAdd+=("${answersArray[$index]}")
         done
-    else
-        # Taking the content of the Answers.txt file
-        aswFileContent=$(less $answersFile)
-        # Segmenting it into a array
-        mapfile -t aswFileSegmented < <(echo "$aswFileContent" | awk -F '\n' '{for(i=1; i<=NF; i++) print $i}')
 
-        for index in $(seq 0 $((answersArrayCursor - 1))); do
-            offset=$((offset + 1))
-            aswFileSegmented[$offset]="${answersArray[$index]}"
-        done
-        # Needed to use a printf because i would have been searching a alternative for a eternity
-        printf "%s\n" "${aswFileSegmented[@]}">$answersFile
+        ./ServerClient/Client "3" "$idOfVote" "w" "na" "$(printf '%s\n' "${answersToAdd[@]}")" "-1"
+    else
+        ./ServerClient/Client "3" "$idOfVote" "w" "na" "$(printf '%s\n' "${answersArray[@]}")" "$offset"
     fi
 
     echo -e "All the question have been answered\n------ Exited successfully from KBJA-asw environment ------\n"
@@ -209,16 +177,12 @@ repVoteEnv(){
 repVoteEnvMod(){
     local idOfVote="$1"
 
-    # Save the path to the folder inside questionFolder and verify if it exist
-    questionFolder=("$SHARED_FOLDER_REP/Vote-$idOfVote")
-    if [ ! -e "$questionFolder" ]; then
-        echo -e "ERROR: Vote unavailable. Id[$idOfVote] wasn't found\n"
-        return
-    fi
 
-    logFile=("$questionFolder/Info.log")
+    ./ServerClient/Client "2" "$idOfVote" "r" "rl" "_" &
+    logFile=$(cat "$FIFO_PATH")
+    wait "$!"
     
-    mapfile -t logFileSegmented < "$logFile"
+    mapfile -t logFileSegmented <<< "$logFile"
     sizeOfFileArray="${#logFileSegmented[@]}"
     cursor=0
     
@@ -226,32 +190,34 @@ repVoteEnvMod(){
         currLine=$(echo "${logFileSegmented[$cursor]}")
         if echo "$currLine" | grep -Eq 'Expiration date:.*'; then
             expDate=$(echo "$currLine" | awk -F ' ' '{print $3}')
-            # echo "Found expDate:$expDate"
             break
         fi
         cursor=$((cursor + 1))
     done
 
-    if [[ $(date +%d-%m-%Y) > $expDate ]]; then
+
+    # Format used to compare both date
+    if [[ $(date '+%d-%m-%Y %H:%M:%S') > $expDate ]]; then
         echo -e "ERROR: Vote has expired. It was available until $expDate midnight.\n"
         return
     fi
 
-    # Save the path to the questions file and verify if it exist
-    questionFile=("$questionFolder/Questions.txt")
-    if [ ! -e "$questionFile" ]; then
-        echo -e "ERROR: Vote unavailable. The vote id[$idOfVote] doesn't contain any questions.\n"
-        return
-    fi
+    # Harvest the questions file
+    ./ServerClient/Client "2" "$idOfVote" "r" "rq" "_" &
+    questionFile=$(cat "$FIFO_PATH")
+    wait "$!"
 
-    # Save the path to the answers file and verify if it exist
-    answersFile=("$questionFolder/Answers.txt")
-    if [ ! -e "$answersFile" ]; then
+    # Harvest the answers file
+    ./ServerClient/Client "2" "$idOfVote" "r" "ra" "_" &
+    answersFile=$(cat "$FIFO_PATH")
+    wait "$!"
+
+    if [[ "$answersFile" == "NULL" ]]; then
         repVoteEnv "$idOfVote"
         return
     fi
 
-    readarray -t fileArray < "$answersFile"
+    readarray -t fileArray <<< "$answersFile"
     sizeOfFileArray="${#fileArray[@]}"
     cursor=0
 
@@ -259,7 +225,6 @@ repVoteEnvMod(){
         currLine=$(echo "${fileArray[$cursor]}" | awk -F '[' '{print $1}')
         if [[ "$currLine" == "newasw" ]]; then
             currUser=$(echo "${fileArray[$cursor]}" | awk -F '[' '{print $2}' | awk -F ']' '{print $1}')
-            # echo "About to compare $currUser == $HOSTNAME"
             if [[ "$currUser" == "$HOSTNAME" ]]; then
                 break
             fi

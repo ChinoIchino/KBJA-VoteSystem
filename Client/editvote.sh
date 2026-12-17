@@ -1,40 +1,40 @@
 #!/bin/bash
 
-#TODO add all the logs mod
 #TODO Verify if someone answered already the question. If yes, stop the modifications with a error message
 
-readonly SHARED_FOLDER=("/home/chino/Desktop/Project/L3SystemesEtReseaux/proj/FakeSharedEnv/")
+readonly ED_FIFO_PATH=("/tmp/.KBJA_Client_FIFO_GetMessage.fifo")
+
+RED='\033[0;31m'
+YELLOW='\033[0;33m'
+BLUE='\033[0;34m'
+RESET='\033[0m'
 
 printHelpEditVote(){
-    echo "Possible commands:"
-    echo "- modq [id of question] \"Are apples green ?\" : Modify the question with the id given, the new question need to be between quotes"
-    echo "- moda [id of question] [id of answer] \"Depend on the maturity\" : Modify the answer to a question, the order of the answers are from top to bottom, the new answer need to be between quotes"
-    echo "- modexp [New deadline in days] : Change the expiration date to which other users can answer to this vote. It add the given ammount of days to today's date (WIP)"
-    echo "- rmq [id of question] : Remove the question with the given id"
-    echo "- rma [id of question] [id of answer] : Delete the answer to a question, the order of the answers are from top to bottom"
-    echo -e "- ls : Display all informations about the questions and answers inside the current vote\n"
+    echo -e "Possible commands:
+        - ${RED}modq${RESET} ${YELLOW}[id of question]${RESET} ${BLUE}\"Are apples green ?\"${RESET} : Modify the question with the id given, the new question need to be between quotes
+        - ${RED}moda${RESET} ${YELLOW}[id of question] [id of answer]${RESET} ${BLUE}\"Depend on the maturity\"${RESET} : Modify the answer to a question, the order of the answers are from top to bottom, the new answer need to be between quotes
+        - ${RED}modexp${RESET} ${YELLOW}[New deadline in days]${RESET} : Change the expiration date to which other users can answer to this vote. It add the given ammount of days to today's date (WIP)
+        - ${RED}rmq${RESET} ${YELLOW}[id of question]${RESET} : Remove the question with the given id
+        - ${RED}rma${RESET} ${YELLOW}[id of question]${RESET} [id of answer] : Delete the answer to a question, the order of the answers are from top to bottom
+        - ${RED}ls${RESET} : Display all informations about the questions and answers inside the current vote\n"
 }
 
 editSafeExit(){
-    echo -e "\nDETECTED NON-SAFE EXIT\nAll edits made have been saved\n"
-    echo "Quit abruptly, the edit environment at $(date)" >> $logFile
+    echo -e "\nDETECTED NON-SAFE EXIT\nAll edits made have NOT been saved\n"
+    logFileSegmented+=("Quit abruptly, the edit environment at $(date)")
+
+    ./ServerClient/Client "2" "$idOfVote" "w" "nl" "$(printf '%s\n' "${logFileSegmented[@]}")"
 }
 
 # Display all the question of the current vote, with a user friendly display
 printQuestionsClean(){
-    local questionFile="$1"
+    local sizeOfFileArray="${#questionFileSegmented[@]}"
+    local cursor=0
 
-    mapfile -t questionFileSegmented < <(echo "$(less $questionFile)" | awk -F '\n' '{for(i=1; i<=NF; i++) print $i}')
-    sizeOfFileArray="${#questionFileSegmented[@]}"
-    cursor=0
-
-    # echo "Got SizeArray:$sizeOfFileArray"
     while (( $cursor < $sizeOfFileArray )); do
         currCommand=$(echo "${questionFileSegmented[$cursor]}" | awk -F '[' '{print $1}')
         currInfo=$(echo "${questionFileSegmented[$cursor]}" | awk -F '[' '{print $2}')
-        # echo "Got currCommand=$currCommand // currInfo=$currInfo"
         if [[ "$currCommand" == "nq" ]]; then
-            # echo "Got a question"
             answerCounter=0
             
             idQuestion=$(echo "$currInfo" | awk -F ';' '{print $1}')
@@ -46,14 +46,12 @@ printQuestionsClean(){
                 echo ""
             fi
             
-            # echo "IsAMultChoice='$isAMultChoice'"
             if [[ "$isAMultChoice" == "1" ]]; then
                 echo "IdQuestion[$idQuestion] '$questionName' // Is a multiple choice question"
             else
                 echo "IdQuestion[$idQuestion] '$questionName'"
             fi
         elif [[ "$currCommand" == "na" ]]; then
-            # echo "Got a answer"
             answerName=$(echo "$currInfo" | awk -F ';' '{print $2}' | awk -F ']' '{print $1}')
             
             echo "  IdAnswer[$answerCounter] '$answerName'"
@@ -67,30 +65,36 @@ printQuestionsClean(){
 
 editVoteEnv(){
     local idOfVote="$1"
+    trap 'editSafeExit; return' INT TERM
+
+
+    ./ServerClient/Client "2" "$idOfVote" "r" "rl" "_" &
     
-    # Save the path to the vote folder and verify if it exist
-    questionFolder=("$SHARED_FOLDER/Vote-$idOfVote")
-    if [ ! -e "$questionFolder" ]; then
-        echo -e "ERROR: Vote unavailable. Id[$idOfVote] wasn't found\n"
+    logFile=$(cat "$ED_FIFO_PATH")
+    wait "$!"
+
+    ./ServerClient/Client "2" "$idOfVote" "r" "rq" "_" &
+    
+    questionFile=$(cat "$ED_FIFO_PATH")
+    wait "$!"
+    
+    if [ "$questionFile" == "NULL" ]; then
+        echo -e "ERROR: Question file wasn't able to be retreived on vote id=$idOfVote\n"
         return
     fi
 
-    # Save the path to the log file and verify if it exist
-    logFile=("$questionFolder/Info.log")
-    if [ ! -e "$logFile" ]; then
-        echo -e "ERROR: Vote unavailable. The vote id[$idOfVote] doesn't contain any author identity.\n"
+    if [ "$logFile" == "NULL" ]; then
+        echo -e "ERROR: Log file wasn't able to be retrieved on vote id=$idOfVote\n"
         return
     fi
-
-    questionFile=("$questionFolder/Questions.txt")
 
     # Save the file content inside a array
-    readarray -t logFileArray < "$logFile"
-    sizeOfFileArray="${#logFileArray[@]}"
+    mapfile -t logFileSegmented <<< "$logFile"
+    sizeOfFileArray="${#logFileSegmented[@]}"
     cursor=0
 
     while (( $cursor < $sizeOfFileArray )); do
-        currItem=$(echo "${logFileArray[$cursor]})")
+        currItem=$(echo "${logFileSegmented[$cursor]})")
         if echo "$currItem" | grep -Eq 'Author.*'; then
             break
         fi
@@ -103,7 +107,7 @@ editVoteEnv(){
         return
     fi
 
-    authorizedUser=$(echo "${logFileArray[$cursor]}" | awk -F '[' '{print $2}' | awk -F ';' '{print $1}')
+    authorizedUser=$(echo "${logFileSegmented[$cursor]}" | awk -F '[' '{print $2}' | awk -F ';' '{print $1}')
     if [[ "$HOSTNAME" != "$authorizedUser" ]]; then
         echo -e "ERROR: You are not the author of this vote. You are not allowed to modify this vote.\n"
         return
@@ -114,9 +118,10 @@ editVoteEnv(){
         return
     fi
 
-    echo "Author entered the edit environment at $(date)" >> $logFile
+    logFileSegmented+=("Author entered the edit environment at $(date)")
 
-    trap 'editSafeExit; return' INT TERM
+    # Prepare the mapfile for the question
+    mapfile -t questionFileSegmented <<< "$questionFile"
 
     echo -e "\n------ Entering KBJA-edit Environment ------"
 
@@ -125,13 +130,17 @@ editVoteEnv(){
         command=$(echo "$input" | awk '{print $1}')
 
         if [ "$command" == "exit" ]; then
-            echo "Author quit the edit environment at $(date)" >> $logFile
+            logFileSegmented+=("Author quit the edit environment at $(date)")
+
+            ./ServerClient/Client "2" "$idOfVote" "w" "nl" "$(printf '%s\n' "${logFileSegmented[@]}")"
+            ./ServerClient/Client "2" "$idOfVote" "w" "nq" "$(printf '%s\n' "${questionFileSegmented[@]}")"
+
             echo -e "------ Exited successfully from KBJA-edit environment ------\n"
             break;
         elif [ "$command" == "help" ]; then
             printHelpEditVote
         elif [ "$command" == "ls" ]; then
-            printQuestionsClean "$questionFile"
+            printQuestionsClean
         elif [ "$command" == "modq" ]; then
             validCommand=true
 
@@ -145,7 +154,6 @@ editVoteEnv(){
             if [[ $validCommand == true ]]; then
                 newQuestion=$(echo "$input" | awk -F '"' '{print $2}')
 
-                mapfile -t questionFileSegmented < "$questionFile"
                 sizeOfFileArray="${#questionFileSegmented[@]}"
                 cursor=0
                 
@@ -174,9 +182,8 @@ editVoteEnv(){
             # If the question and answer id were found, modify the values at cursor
             if [[ $validCommand == true ]]; then
                 questionFileSegmented[$cursor]=$(echo "${questionFileSegmented[$cursor]}" | awk -v newQuestion="$newQuestion" '{sub(/;.*;/, ";" newQuestion ";"); print;}')
-                printf "%s\n" "${questionFileSegmented[@]}">$questionFile
-
-                echo "$(date) Modified a question with the command : modq $idOfQuestion \"$newQuestion\"" >> $logFile
+                
+                logFileSegmented+=("$(date) Modified a question with the command : modq $idOfQuestion \"$newQuestion\"")
             else
                 echo -e "ERROR: The question id wasn't found, please enter a valid question id.\n"
             fi
@@ -193,9 +200,7 @@ editVoteEnv(){
 
             if [[ $validCommand == true ]]; then
                 newAnswer=$(echo "$input" | awk -F '"' '{print $2}')
-                # echo "Got newAnswer='$newAnswer'"
 
-                mapfile -t questionFileSegmented < "$questionFile"
                 sizeOfFileArray="${#questionFileSegmented[@]}"
                 cursor=0
                 
@@ -242,12 +247,9 @@ editVoteEnv(){
 
                 # If the question and answer id were found, modify the values at cursor
                 if [[ $validCommand == true ]]; then
-                    # echo -e "About to modify the line, cursor=$cursor\nThen new line: '${questionFileSegmented[$cursor]}'"
                     questionFileSegmented[$cursor]=$(echo "${questionFileSegmented[$cursor]}" | awk -v newAsw="$newAnswer" '{sub(/;.*]/, ";" newAsw "]"); print;}')
-                    # echo "The new line:'${questionFileSegmented[$cursor]}'"
-                    printf "%s\n" "${questionFileSegmented[@]}">$questionFile
 
-                    echo "$(date) Modified a answer with the command : moda $idOfQuestion $idOfAnswer \"$newAnswer\"" >> $logFile
+                    logFileSegmented+=("$(date) Modified a answer with the command : moda $idOfQuestion $idOfAnswer \"$newAnswer\"")
                 fi
             fi
         elif [ "$command" == "modexp" ]; then
@@ -260,15 +262,12 @@ editVoteEnv(){
 
             if [[ "$validCommand" == "true" ]]; then
                 ammDays=$(echo "$input" | awk -F ' ' '{print $2}')
-
-                mapfile -t logFileSegmented < "$logFile"
                 sizeOfFileArray="${#logFileSegmented[@]}"
                 cursor=0
 
                 while (( $cursor < $sizeOfFileArray )); do
                     currLine=$(echo "${logFileSegmented[$cursor]}")
                     if echo "$currLine" | grep -Eq 'Expiration date:.*'; then
-                        echo "Found the line : '$currLine'"
                         break
                     fi
                     cursor=$((cursor + 1))
@@ -276,9 +275,8 @@ editVoteEnv(){
 
                 newExpirationDate=$(date +%d-%m-%Y -d "$(date) + $ammDays day")
                 logFileSegmented[$cursor]=$(echo "Expiration date: $newExpirationDate")
-                printf "%s\n" "${logFileSegmented[@]}">$logFile
 
-                echo "$(date) Modified the expiration date with the command : modexp $ammDays" >> $logFile
+                logFileSegmented+=("$(date) Modified the expiration date with the command : modexp $ammDays")
             fi
         elif [ "$command" == "rmq" ]; then
             validCommand=true
@@ -291,7 +289,6 @@ editVoteEnv(){
             fi
 
             if [[ $validCommand == true ]]; then
-                mapfile -t questionFileSegmented < "$questionFile"
                 sizeOfFileArray="${#questionFileSegmented[@]}"
                 cursor=0
                 
@@ -323,9 +320,7 @@ editVoteEnv(){
 
                 # Look at how much answer the question have
                 while (( $tempCursor < $sizeOfFileArray )); do
-                    # echo "Got tempC=$tempCursor"
                     currLine=$(echo "${questionFileSegmented[$tempCursor]}" | awk -F '[' '{print $1}')
-                    # echo "Got currLine=$currLine"
                     
                     if [[ "$currLine" == "na" ]]; then
                         ammountOfAnswers=$((ammountOfAnswers + 1))
@@ -336,50 +331,40 @@ editVoteEnv(){
                     tempCursor=$((tempCursor + 1))
                 done
 
-                # echo "Found the ammount of answers = $ammountOfAnswers"
                 # Moves all lines after the question to delete on top of it
                 while (( "$cursor + $ammountOfAnswers" < $sizeOfFileArray )); do
                     nextIndex=$((cursor + ammountOfAnswers + 1))
-                    # echo "Got cursor=$cursor/asw=$ammountOfAnswers/nextIndex=$nextIndex"
-                    # echo "About to change : '${questionFileSegmented[$cursor]}' -> '${questionFileSegmented[$nextIndex]}'"
                     questionFileSegmented[$cursor]="${questionFileSegmented[$nextIndex]}"
 
                     cursor=$((cursor + 1))
                 done
 
-                # Save everything inside the file
-                printf "%s\n" "${questionFileSegmented[@]}">$questionFile
-                # Cut off the part that was moved but not overwritten
-                sed -i "${cursor},\$d" "$questionFile"
 
-                # TODO Maybe do whats written under
-                # There is probably a better way to do that, by formating while overriding
-                # the lines in the while loop above, but its almost 11 pm and can't be asked 
-                # to find something like that 
-                mapfile -t fileToFormat < "$questionFile"
+                mapfile -t fileToFormat < <(printf '%s\n' "${questionFileSegmented[@]}")
                 
                 cursor=0
                 currId=-1
                 sizeOfFileArray="${#fileToFormat[@]}"
-                while (( $cursor < $sizeOfFileArray )); do
+                # while (( $cursor < $sizeOfFileArray )); 
+                while (( $cursor < $((sizeOfFileArray - ammountOfAnswers - 1)) )); do
                     currCommand=$(echo "${fileToFormat[$cursor]}" | awk -F '[' '{print $1}')
 
                     if [[ "$currCommand" == "nq" ]]; then
                         currId=$((currId + 1))
+                        fileToFormat[$cursor]=$(echo "${fileToFormat[$cursor]}" | awk -v newId="$currId" '{sub(/\[[0-9]+;/, "[" newId ";"); print;}')
                     fi
 
-                    fileToFormat[$cursor]=$(echo "${fileToFormat[$cursor]}" | awk -v newId="$currId" '{sub(/\[[0-9]+;/, "[" newId ";"); print;}')
                     cursor=$((cursor + 1))
                 done
+                # Delete the excess
+                fileToFormat=("${fileToFormat[@]:0:$cursor}")
+                # Override questionFileSegmented with the formated array
+                questionFileSegmented=("${fileToFormat[@]}")
 
-                printf "%s\n" "${fileToFormat[@]}">$questionFile
-                
-                echo "$(date) Removed a question with the command : rmq $idOfQuestion" >> $logFile
+                logFileSegmented+=("$(date) Removed a question with the command : rmq $idOfQuestion")
             else
                 echo -e "ERROR: The question id wasn't found, please enter a valid question id.\n"
             fi
-
-
         elif [ "$command" == "rma" ]; then
             validCommand=true
 
@@ -397,7 +382,6 @@ editVoteEnv(){
             fi
 
             if [[ $validCommand == true ]]; then
-                mapfile -t questionFileSegmented < "$questionFile"
                 sizeOfFileArray="${#questionFileSegmented[@]}"
                 cursor=0
                 
@@ -446,16 +430,39 @@ editVoteEnv(){
 
                 # If the answer id didnt leak, delete the answer, and fix the file
                 if [[ $validCommand == true ]]; then
-                    #Override the current index with the next one to "delete" the unwanted answer
-                    while (( $cursor <= $sizeOfFileArray )); do
-                        questionFileSegmented[$cursor]="${questionFileSegmented[$((cursor + 1))]}"
-                        cursor=$((cursor + 1))    
+                    deletedId=$cursor
+                    lastValidId=$((${#questionFileSegmented[@]} - 1))
+                
+                    # Shift elements left to overwrite the deleted answer
+                    shiftId=$deletedId
+                    while (( shiftId < lastValidId )); do
+                        questionFileSegmented[$shiftId]="${questionFileSegmented[$((shiftId + 1))]}"
+                        shiftId=$((shiftId + 1))
+                    done
+                
+                    # Remove the trailing duplicated element at the end of the array
+                    questionFileSegmented=("${questionFileSegmented[@]:0:$lastValidId}")
+                
+                    # Update answer IDs for later na lines in this same question
+                    scanId=$deletedId
+                    while (( scanId < ${#questionFileSegmented[@]} )); do
+                        currentCommand=$(echo "${questionFileSegmented[$scanId]}" | awk -F '[' '{print $1}')
+                        if [[ "$currentCommand" == "nq" ]]; then
+                            break
+                        fi
+                
+                        if [[ "$currentCommand" == "na" ]]; then
+                            currentAnswerId=$(echo "${questionFileSegmented[$scanId]}" | awk -F '[][]' '{print $2}' | awk -F ';' '{print $1}')
+                            if (( currentAnswerId > idOfAnswer )); then
+                                newAnsId=$((currentAnswerId - 1))
+                                questionFileSegmented[$scanId]=$(echo "${questionFileSegmented[$scanId]}" | awk -v newId="$newAnsId" '{sub(/\[[0-9]+;/, "[" newId ";"); print}')
+                            fi
+                        fi
+                
+                        scanId=$((scanId + 1))
                     done
 
-                    #Override the current file with the modified one
-                    printf "%s\n" "${questionFileSegmented[@]}">$questionFile
-
-                    echo "$(date) Removed a answer with the command : rma $idOfQuestion $idOfAnswer" >> $logFile
+                    logFileSegmented+=("$(date) Removed a answer with the command : rma $idOfQuestion $idOfAnswer")
                 fi
             fi
         else

@@ -123,7 +123,7 @@ void connectToServer(){
     sd = socket(AF_INET,SOCK_DGRAM,0);
     if(sd<0){
         FATAL("L26 : socket error");
-    } 
+    }
     
     // Init values for the server
     servAddr.sin_family = AF_INET;

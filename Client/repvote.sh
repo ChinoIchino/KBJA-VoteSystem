@@ -197,9 +197,7 @@ repVoteEnvMod(){
 
 
     # Format used to compare both date
-    currDateFormated=$(date +%Y%m%d)
-    expDateFormated=$(awk -F '-' '{printf "%04d%02d%02d", $3, $2, $1}' <<< "$expDate")
-    if (( 10#$currDateFormated > 10#$expDateFormated )); then
+    if [[ $(date '+%d-%m-%Y %H:%M:%S') > $expDate ]]; then
         echo -e "ERROR: Vote has expired. It was available until $expDate midnight.\n"
         return
     fi

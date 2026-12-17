@@ -108,6 +108,44 @@ readLogFile(){
     fi
 }
 
+deleteVote(){
+    local voteId="$1"
+    local asker="$2"
+
+    local folderPath=$(echo "VoteDatabase/Vote-$voteId")
+
+    local logFile=$(echo "$folderPath/Info.txt")
+    
+    mapfile -t logFileSegmented <<< "$(cat $logFile)"
+    sizeOfFileArray="${#logFileSegmented[@]}"
+    cursor=0
+
+    while (( $cursor < $sizeOfFileArray )); do
+        currItem=$(echo "${logFileSegmented[$cursor]})")
+        if echo "$currItem" | grep -Eq 'Author.*'; then
+            break
+        fi
+        cursor=$((cursor + 1))
+    done
+
+    if [[ "$cursor" == "$sizeOfFileArray" ]]; then
+        echo -e "ERROR: The author informations weren't found. This vote seems broken, no one can modify it.\n" 
+        return
+    fi
+
+    authorizedUser=$(echo "${logFileSegmented[$cursor]}" | awk -F '[' '{print $2}' | awk -F ';' '{print $1}')
+    if [[ "$HOSTNAME" != "$authorizedUser" ]]; then
+        # echo -e "ERROR: You are not the author of this vote. You are not allowed to modify this vote.\n"
+        return
+    fi
+
+    if [ -e $folderPath ]; then
+        rm -r $folderPath
+    else
+        echo "WARNING DatabaseHandler : Vote folder for the id $voteId doesn't exist."
+    fi
+}
+
 choice="$1"
 
 case "$choice" in
@@ -128,6 +166,9 @@ case "$choice" in
         ;;
     "readLogs")
         readLogFile "$2"
+        ;;
+    "deleteVote")
+        deleteVote "$2" "$3"
         ;;
     *)
         echo "ERROR DatabaseHandler.sh : $choice isn't a known flag."

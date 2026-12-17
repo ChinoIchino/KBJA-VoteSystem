@@ -225,6 +225,25 @@ void* processInformation(void *rawPacket){
 
                 break;
             }
+            // To delete a vote entirely
+            case 's':{
+                token = strtok(NULL, "$");
+                if(strcmp(token, "dall") == 0){
+                    pid_t bashPid = fork();
+                    if(bashPid == 0){
+                        char *const argvForBashForLog[] = {
+                            "./DatabaseHandler.sh",
+                            "deleteVote",
+                            voteId,
+                            hostname,
+                            NULL
+                        };
+                        execv("./DatabaseHandler.sh", argvForBashForLog);
+                    }
+                    waitpid(bashPid, NULL, 0);
+                }
+                break;
+            }
             default:{
                 printf("ERROR Server.c : processInformation function received a packet with a unknown type '%s'\n", token);
                 break;
